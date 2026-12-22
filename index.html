@@ -366,7 +366,7 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
   function navHTML(u, current) {
     if (query.trim().length >= 2) {
       const q = norm(query.trim());
-      const hits = index[u].filter(s => s.n.includes(q));
+      const hits = index[u].filter(s => !s.locked && s.n.includes(q));
       if (!hits.length) return `<div class="results"><p class="none">Aucun résultat pour « ${esc(query)} ».</p></div>`;
       return `<div class="results">` + hits.slice(0, 50).map(s => {
         const i = norm(s.text).indexOf(q);
