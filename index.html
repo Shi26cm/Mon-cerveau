@@ -271,14 +271,17 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* Intro : cartes de personnages en cercle, puis dispersion, puis chute des univers */
-#intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden;
-  background: radial-gradient(70% 60% at 50% 50%, #1a1430 0%, #07070c 70%); cursor: pointer; }
-#intro .ring { position: relative; width: 0; height: 0; }
-#intro .ic { position: absolute; left: 0; top: 0; width: var(--cw); aspect-ratio: 3/4; margin: calc(var(--cw) * -.667) 0 0 calc(var(--cw) * -.5);
-  border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.25); background: #111;
-  box-shadow: 0 14px 40px -10px rgba(0,0,0,.8), 0 0 24px -6px rgba(160,140,255,.45); will-change: transform, opacity; }
+/* Intro : paquet de cartes mélangé, une carte tirée au hasard, lancée vers l'écran, puis coupée en deux */
+#intro { position: fixed; inset: 0; z-index: 50; overflow: hidden; cursor: pointer; perspective: 1000px; }
+#intro .bg { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 50%, #1a1430 0%, #07070c 70%); }
+#intro .deck { position: absolute; left: 50%; top: 52%; width: 0; height: 0; transform-style: preserve-3d; }
+#intro .ic { position: absolute; left: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 4 / 3); margin: calc(var(--cw) * -2 / 3) 0 0 calc(var(--cw) * -.5);
+  border-radius: 12px; overflow: hidden; border: 2px solid rgba(255,255,255,.35); background: #111;
+  box-shadow: 0 14px 40px -10px rgba(0,0,0,.8), 0 0 24px -6px rgba(160,140,255,.45); will-change: transform, opacity; backface-visibility: visible; }
 #intro .ic img { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
+#intro .half { position: absolute; inset: 0; background-size: cover; background-position: center 15%; will-change: transform, opacity; }
+#intro .slash { position: absolute; left: -10%; right: -10%; top: 50%; height: 6px; margin-top: -3px; background: #fff;
+  box-shadow: 0 0 30px 10px rgba(255,255,255,.8), 0 0 80px 30px rgba(190,160,255,.6); transform-origin: left center; }
 #intro .skip { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); font-family: var(--ui); letter-spacing: .14em;
   text-transform: uppercase; font-size: 13px; color: rgba(255,255,255,.55); }
 .home.drop h1, .home.drop > p, .home.drop .world, .home.drop .foot { animation: dropin .9s cubic-bezier(.2,1.25,.4,1) both; }
@@ -365,31 +368,72 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
     return new Promise(done => {
       const ov = document.createElement("div");
       ov.id = "intro";
-      const R = Math.min(innerWidth, innerHeight) * 0.34, cw = Math.max(58, Math.min(110, R * 0.42));
+      const cw = Math.max(80, Math.min(150, Math.min(innerWidth, innerHeight) * 0.24)), ch = cw * 4 / 3;
       ov.style.setProperty("--cw", cw + "px");
-      ov.innerHTML = `<div class="ring">` + pics.map(p => `<div class="ic"><img src="img/${p}.webp" alt=""></div>`).join("") + `</div><span class="skip">Touchez pour passer</span>`;
+      ov.innerHTML = `<div class="bg"></div><div class="deck">` + pics.map(p => `<div class="ic"><img src="img/${p}.webp" alt=""></div>`).join("") + `</div><span class="skip">Touchez pour passer</span>`;
       document.body.appendChild(ov);
-      const cards = [...ov.querySelectorAll(".ic")], n = cards.length, anims = [];
-      let finished = false;
-      const end = () => {
-        if (finished) return; finished = true;
-        anims.forEach(a => a.cancel());
-        ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }).onfinish = () => ov.remove();
-        done();
-      };
+      const cards = [...ov.querySelectorAll(".ic")], n = cards.length;
+      let finished = false, released = false;
+      const release = () => { if (!released) { released = true; done(); } };
+      const end = () => { if (finished) return; finished = true; ov.getAnimations({ subtree: true }).forEach(a => a.cancel()); ov.remove(); release(); };
       ov.addEventListener("click", end);
-      cards.forEach((c, i) => {
-        const a = i * 360 / n, side = Math.cos(a * Math.PI / 180) >= 0 ? 1 : -1;
-        const ring = deg => `rotate(${deg}deg) translateY(${-R}px)`;
-        const anim = c.animate([
-          { transform: `rotate(${a}deg) translateY(0) scale(.3)`, opacity: 0, offset: 0 },
-          { transform: ring(a) + " scale(1)", opacity: 1, offset: 0.18 },
-          { transform: ring(a + 360) + " scale(1)", opacity: 1, offset: 0.72, easing: "cubic-bezier(.5,0,.8,.4)" },
-          { transform: `translate(${side * (innerWidth * 0.75)}px, ${(Math.random() - .5) * innerHeight}px) rotate(${side * (90 + Math.random() * 180)}deg) scale(.8)`, opacity: 0, offset: 1 }
-        ], { duration: 3300, easing: "ease-in-out", fill: "forwards" });
-        anims.push(anim);
-      });
-      anims[anims.length - 1].onfinish = end;
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const base = k => `translate(${k * 0.5}px, ${-k * 0.5}px)`;
+      let order = cards.map((_, i) => i);
+      cards.forEach((c, i) => { c.style.zIndex = i; c.style.transform = base(i); });
+      const shuffle = async () => {
+        const next = order.slice().sort(() => Math.random() - .5);
+        cards.forEach((c, i) => {
+          const side = Math.random() < .5 ? -1 : 1;
+          c.animate([
+            { transform: base(order[i]) },
+            { transform: `translate(${side * cw * (0.6 + Math.random() * 0.3)}px, ${(Math.random() - .5) * 24}px) rotate(${side * (6 + Math.random() * 8)}deg)`, offset: .45 },
+            { transform: base(next[i]) }
+          ], { duration: 620, easing: "ease-in-out", fill: "forwards" });
+        });
+        await wait(300);
+        cards.forEach((c, i) => c.style.zIndex = next[i]);
+        await wait(340);
+        order = next;
+      };
+      (async () => {
+        await wait(250);
+        for (let r = 0; r < 3 && !finished; r++) await shuffle();
+        if (finished) return;
+        // une carte tirée au hasard
+        const pick = cards[Math.floor(Math.random() * n)];
+        pick.style.zIndex = 999;
+        cards.forEach(c => { if (c !== pick) c.animate([{ opacity: 1 }, { opacity: 0, transform: `translate(0, ${ch * 0.4}px) scale(.9)` }], { duration: 500, delay: 250, fill: "forwards" }); });
+        pick.animate([{ transform: base(order[cards.indexOf(pick)]) }, { transform: `translateY(${-ch * 0.85}px) rotate(-6deg)` }], { duration: 480, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" });
+        await wait(620); if (finished) return;
+        // lancée vers l'écran en tournant
+        const S = Math.max(innerWidth / cw, innerHeight / ch) * 1.25;
+        pick.animate([
+          { transform: `translateY(${-ch * 0.85}px) rotate(-6deg) scale(1)` },
+          { transform: `translateY(${-innerHeight * 0.02}px) rotateY(360deg) rotate(720deg) scale(${S})` }
+        ], { duration: 900, easing: "cubic-bezier(.55,0,.85,.45)", fill: "forwards" });
+        await wait(900); if (finished) return;
+        // la carte est coupée en deux
+        const src = pick.querySelector("img").src;
+        const t = 35 + Math.random() * 30, b = 100 - t;
+        ov.insertAdjacentHTML("beforeend",
+          `<div class="half a" style="background-image:url('${src}');clip-path:polygon(0 0,100% 0,100% ${t}%,0 ${b}%)"></div>` +
+          `<div class="half b" style="background-image:url('${src}');clip-path:polygon(0 ${b}%,100% ${t}%,100% 100%,0 100%)"></div>` +
+          `<div class="slash"></div>`);
+        pick.style.visibility = "hidden";
+        ov.querySelectorAll(".ic").forEach(c => c.style.display = "none");
+        const ang = Math.atan2((t - b) / 100 * innerHeight, innerWidth) * 180 / Math.PI;
+        const sl = ov.querySelector(".slash");
+        sl.animate([{ transform: `rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .4 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }],
+          { duration: 520, easing: "ease-out", fill: "forwards" });
+        sl.style.top = ((t + b) / 2) + "%";
+        await wait(180); if (finished) return;
+        ov.querySelector(".bg").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+        release();
+        ov.querySelector(".half.a").animate([{ transform: "none", opacity: 1 }, { transform: `translate(-8%, -70%) rotate(${-6 - Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
+        const last = ov.querySelector(".half.b").animate([{ transform: "none", opacity: 1 }, { transform: `translate(8%, 70%) rotate(${6 + Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
+        last.onfinish = () => { finished = true; ov.remove(); };
+      })();
     });
   }
 
