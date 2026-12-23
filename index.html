@@ -287,6 +287,20 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 .home.drop .world:nth-child(5) { animation-delay: .85s; } .home.drop .foot { animation-delay: 1s; }
 @keyframes dropin { from { transform: translateY(-110vh) rotate(-4deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .home.drop * { animation: none !important; } }
+
+/* Ouverture d'un personnage : la carte jaillit, file vers l'écran puis est coupée (enchaînée si avant-première) */
+#cardfx { position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: pointer; perspective: 900px; }
+#cardfx .veil { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 50%, rgba(36,18,63,.94), rgba(5,4,10,.97)); }
+#cardfx .card { position: absolute; left: 50%; top: 50%; width: var(--cw); height: calc(var(--cw) * 4 / 3); margin: calc(var(--cw) * -2 / 3) 0 0 calc(var(--cw) * -.5); transform-style: preserve-3d; }
+#cardfx .face { position: absolute; inset: 0; border-radius: calc(var(--cw) * .07); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 20px 50px -15px rgba(0,0,0,.9), 0 0 40px -8px rgba(170,120,255,.5); }
+#cardfx .front { border: 3px solid rgba(255,255,255,.6); background: #111 center 15% / cover no-repeat; }
+#cardfx .back { transform: rotateY(180deg); background-size: 100% 100%; border: 1px solid rgba(255,80,80,.6); }
+#cardfx .half { position: absolute; inset: 0; background-size: cover; background-position: center 15%; will-change: transform, opacity, filter; }
+#cardfx .slash { position: absolute; left: -10%; right: -10%; top: 50%; height: 6px; margin-top: -3px; background: #fff;
+  box-shadow: 0 0 30px 10px rgba(255,255,255,.8), 0 0 80px 30px rgba(190,160,255,.6); transform-origin: left center; }
+#cardfx svg.chains { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 6px rgba(170,110,255,.8)) drop-shadow(0 4px 6px rgba(0,0,0,.8)); }
+#cardfx .lockmsg { position: absolute; left: 50%; top: calc(50% + 70px); transform: translateX(-50%); font-family: var(--ui); letter-spacing: .18em; text-transform: uppercase;
+  font-size: 14px; color: #ffd7f2; text-shadow: 0 0 12px rgba(255,90,210,.9), 0 2px 4px #000; white-space: nowrap; }
 </style>
 </head>
 <body data-u="home">
@@ -829,6 +843,86 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
     if (query.trim().length >= 2) highlight(app.querySelector(".content"), query.trim());
   }
 
+  /* Animation à l'ouverture d'un personnage */
+  function cardFx(img, locked) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+    const old = document.getElementById("cardfx"); if (old) old.remove();
+    const W = innerWidth, H = innerHeight, cw = Math.round(Math.min(260, W * .55, H * .42));
+    const ov = document.createElement("div");
+    ov.id = "cardfx";
+    ov.style.setProperty("--cw", cw + "px");
+    ov.innerHTML = `<div class="veil"></div><div class="card"><div class="face front"></div><div class="face back"></div></div>`;
+    ov.querySelector(".front").style.backgroundImage = `url('${img}')`;
+    ov.querySelector(".back").style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(cardBackSVG())}")`;
+    document.body.appendChild(ov);
+    const T = [], wait = ms => new Promise(r => T.push(setTimeout(r, ms)));
+    let over = false;
+    const close = () => { if (over) return; over = true; T.forEach(clearTimeout); ov.remove(); };
+    ov.addEventListener("click", close);
+    const card = ov.querySelector(".card"), veil = ov.querySelector(".veil");
+    (async () => {
+      // la carte jaillit en se retournant, puis file vers l'écran en tournoyant
+      card.animate([
+        { transform: "translate3d(0,0,-600px) rotateY(180deg) rotateZ(-25deg)", opacity: 0 },
+        { transform: "translate3d(0,0,0) rotateY(360deg) rotateZ(0deg)", opacity: 1, offset: .32, easing: "ease-in-out" },
+        { transform: "translate3d(0,-12px,40px) rotateY(360deg) rotateZ(-5deg)", opacity: 1, offset: .5, easing: "cubic-bezier(.55,0,.85,.45)" },
+        { transform: "translate3d(0,0,860px) rotateY(720deg) rotateZ(720deg)", opacity: 1 }
+      ], { duration: 1600, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" });
+      await wait(1600);
+      // la coupe
+      const t = 35 + Math.random() * 30, b = 100 - t;
+      ov.insertAdjacentHTML("beforeend",
+        `<div class="half a" style="background-image:url('${img}');clip-path:polygon(0 0,100% 0,100% ${t}%,0 ${b}%)"></div>` +
+        `<div class="half b" style="background-image:url('${img}');clip-path:polygon(0 ${b}%,100% ${t}%,100% 100%,0 100%)"></div><div class="slash"></div>`);
+      card.remove();
+      const ang = Math.atan2((t - b) / 100 * H, W) * 180 / Math.PI, sl = ov.querySelector(".slash");
+      sl.style.top = ((t + b) / 2) + "%";
+      sl.animate([{ transform: `rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .4 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }],
+        { duration: 520, easing: "ease-out", fill: "forwards" });
+      const A = ov.querySelector(".half.a"), B = ov.querySelector(".half.b");
+      await wait(180);
+      if (!locked) {
+        veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+        A.animate([{ transform: "none", opacity: 1 }, { transform: `translate(-8%, -70%) rotate(${-6 - Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
+        B.animate([{ transform: "none", opacity: 1 }, { transform: `translate(8%, 70%) rotate(${6 + Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
+        await wait(870); close(); return;
+      }
+      // avant-première : les moitiés s'écartent… puis se recollent et sont enchaînées
+      const ra = -3 - Math.random() * 3, rb = 3 + Math.random() * 3;
+      A.animate([{ transform: "none" }, { transform: `translate(-3%, -9%) rotate(${ra}deg)` }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" });
+      B.animate([{ transform: "none" }, { transform: `translate(3%, 9%) rotate(${rb}deg)` }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" });
+      await wait(520);
+      const slam = { duration: 220, easing: "cubic-bezier(.7,0,1,.6)", fill: "forwards" };
+      A.animate([{ transform: `translate(-3%, -9%) rotate(${ra}deg)`, filter: "none" }, { transform: "none", filter: "brightness(.55) saturate(.6)" }], slam);
+      B.animate([{ transform: `translate(3%, 9%) rotate(${rb}deg)`, filter: "none" }, { transform: "none", filter: "brightness(.55) saturate(.6)" }], slam);
+      await wait(220);
+      ov.animate([{ transform: "translate(0,0)" }, { transform: "translate(-9px,5px)" }, { transform: "translate(8px,-6px)" }, { transform: "translate(-5px,3px)" }, { transform: "translate(0,0)" }], { duration: 300 });
+      // chaînes en croix + cadenas
+      const lines = [[-60, -60, W + 60, H + 60], [W + 60, -60, -60, H + 60]];
+      let s = `<svg class="chains" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f0ff"/><stop offset=".5" stop-color="#9a96b0"/><stop offset="1" stop-color="#4b4760"/></linearGradient>`
+        + `<linearGradient id="lkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#b07a1c"/></linearGradient></defs>`;
+      lines.forEach(([x1, y1, x2, y2], li) => {
+        const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, step = 32, m = Math.ceil(len / step);
+        for (let i = 0; i <= m; i++) {
+          const f = i / m, x = x1 + (x2 - x1) * f, y = y1 + (y2 - y1) * f, dl = Math.min(i, m - i) * 9 + li * 120;
+          s += `<g class="lk" data-d="${dl}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})">` + (i % 2
+            ? `<rect x="-21" y="-3.5" width="42" height="7" rx="3.5" fill="url(#chg)" stroke="#2a2638" stroke-width="1"/>`
+            : `<ellipse rx="21" ry="11" fill="none" stroke="url(#chg)" stroke-width="6"/><ellipse rx="21" ry="11" fill="none" stroke="#2a2638" stroke-width="1" opacity=".6"/>`) + `</g>`;
+        }
+      });
+      s += `<g class="padlock" transform="translate(${W / 2} ${H / 2})"><path d="M-22 -14 V-30 A22 22 0 0 1 22 -30 V-14" fill="none" stroke="url(#chg)" stroke-width="9"/>`
+        + `<rect x="-36" y="-16" width="72" height="56" rx="10" fill="url(#lkg)" stroke="#5a3a08" stroke-width="2"/><circle cy="6" r="7" fill="#3a2205"/><rect x="-3" y="8" width="6" height="16" rx="2" fill="#3a2205"/></g></svg>`;
+      ov.insertAdjacentHTML("beforeend", s + `<div class="lockmsg">🔒 Avant-première · Premium</div>`);
+      ov.querySelectorAll(".lk").forEach(g => g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: +g.dataset.d, fill: "both" }));
+      const pl = ov.querySelector(".padlock"), base = pl.getAttribute("transform");
+      pl.animate([{ transform: `${base} scale(0)`, opacity: 0 }, { transform: `${base} scale(1.3)`, opacity: 1, offset: .7 }, { transform: `${base} scale(1)`, opacity: 1 }], { duration: 420, delay: 520, fill: "both", easing: "ease-out" });
+      ov.querySelector(".lockmsg").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 800, fill: "both" });
+      await wait(2100);
+      ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: "forwards" });
+      await wait(460); close();
+    })();
+  }
+
   function route() {
     document.body.classList.remove("toc-open");
     tocBtn.setAttribute("aria-expanded", "false");
@@ -842,7 +936,13 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
     }
     if (!(query.trim().length >= 2 && h.includes("-"))) window.scrollTo(0, 0);
     progress();
+    if (!firstRoute && /^(fybilis-perso-|persos-)/.test(h)) {
+      const u = h.split("-")[0], s = index[u] && index[u].find(x => x.id === h);
+      if (s && s.img) cardFx(s.img, !!s.locked);
+    }
+    firstRoute = false;
   }
+  let firstRoute = true;
 
   /* Téléchargements : passent par la capacité « downloads » du site (le navigateur demande confirmation) */
   async function getDownloads() {
