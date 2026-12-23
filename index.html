@@ -270,6 +270,24 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
   .pager .next { grid-column: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Intro : cartes de personnages en cercle, puis dispersion, puis chute des univers */
+#intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(70% 60% at 50% 50%, #1a1430 0%, #07070c 70%); cursor: pointer; }
+#intro .ring { position: relative; width: 0; height: 0; }
+#intro .ic { position: absolute; left: 0; top: 0; width: var(--cw); aspect-ratio: 3/4; margin: calc(var(--cw) * -.667) 0 0 calc(var(--cw) * -.5);
+  border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.25); background: #111;
+  box-shadow: 0 14px 40px -10px rgba(0,0,0,.8), 0 0 24px -6px rgba(160,140,255,.45); will-change: transform, opacity; }
+#intro .ic img { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
+#intro .skip { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); font-family: var(--ui); letter-spacing: .14em;
+  text-transform: uppercase; font-size: 13px; color: rgba(255,255,255,.55); }
+.home.drop h1, .home.drop > p, .home.drop .world, .home.drop .foot { animation: dropin .9s cubic-bezier(.2,1.25,.4,1) both; }
+.home.drop h1 { animation-delay: 0s; } .home.drop > p { animation-delay: .12s; }
+.home.drop .world:nth-child(1) { animation-delay: .25s; } .home.drop .world:nth-child(2) { animation-delay: .4s; }
+.home.drop .world:nth-child(3) { animation-delay: .55s; } .home.drop .world:nth-child(4) { animation-delay: .7s; }
+.home.drop .world:nth-child(5) { animation-delay: .85s; } .home.drop .foot { animation-delay: 1s; }
+@keyframes dropin { from { transform: translateY(-110vh) rotate(-4deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .home.drop * { animation: none !important; } }
 </style>
 </head>
 <body data-u="home">
@@ -337,6 +355,42 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
       <p>Choisis un univers. Chacun a ses couleurs, son sommaire et sa recherche.</p>
       <div class="worlds">${card("fybilis", "4")}${card("dcu", "13")}${card("persos", "14")}${card("mods", "3")}${card("rixia", "R")}</div>
       <p class="foot">Univers et récits imaginés par Ronova.</p></section>`;
+    if (introPending) { introPending = false; const h = app.querySelector(".home"); h.style.visibility = "hidden"; playIntro().then(() => { h.style.visibility = ""; h.classList.add("drop"); }); }
+  }
+
+  let introPending = true;
+  function playIntro() {
+    const pics = ["shadow","lya","fubuki","bloom","ocillia","anna","darcie","lygus","ombres","rin","elio","himeko","leviathans","mavuika","cyrene","archelino","evanescia","nanook","cipher","yaoguang"];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return Promise.resolve();
+    return new Promise(done => {
+      const ov = document.createElement("div");
+      ov.id = "intro";
+      const R = Math.min(innerWidth, innerHeight) * 0.34, cw = Math.max(58, Math.min(110, R * 0.42));
+      ov.style.setProperty("--cw", cw + "px");
+      ov.innerHTML = `<div class="ring">` + pics.map(p => `<div class="ic"><img src="img/${p}.webp" alt=""></div>`).join("") + `</div><span class="skip">Touchez pour passer</span>`;
+      document.body.appendChild(ov);
+      const cards = [...ov.querySelectorAll(".ic")], n = cards.length, anims = [];
+      let finished = false;
+      const end = () => {
+        if (finished) return; finished = true;
+        anims.forEach(a => a.cancel());
+        ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }).onfinish = () => ov.remove();
+        done();
+      };
+      ov.addEventListener("click", end);
+      cards.forEach((c, i) => {
+        const a = i * 360 / n, side = Math.cos(a * Math.PI / 180) >= 0 ? 1 : -1;
+        const ring = deg => `rotate(${deg}deg) translateY(${-R}px)`;
+        const anim = c.animate([
+          { transform: `rotate(${a}deg) translateY(0) scale(.3)`, opacity: 0, offset: 0 },
+          { transform: ring(a) + " scale(1)", opacity: 1, offset: 0.18 },
+          { transform: ring(a + 360) + " scale(1)", opacity: 1, offset: 0.72, easing: "cubic-bezier(.5,0,.8,.4)" },
+          { transform: `translate(${side * (innerWidth * 0.75)}px, ${(Math.random() - .5) * innerHeight}px) rotate(${side * (90 + Math.random() * 180)}deg) scale(.8)`, opacity: 0, offset: 1 }
+        ], { duration: 3300, easing: "ease-in-out", fill: "forwards" });
+        anims.push(anim);
+      });
+      anims[anims.length - 1].onfinish = end;
+    });
   }
 
   function sideHTML(u) {
