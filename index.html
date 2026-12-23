@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mon cerveau (un gros bordel)</title>
 <meta name="description" content="Les univers de Ronova : Fybilis Requiem et le DCU, à lire tome par tome et chapitre par chapitre.">
@@ -271,26 +272,9 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* Intro : des mains d'outre-ciel mélangent le paquet comme un magicien, tirent une carte au hasard, la lancent puis la coupent */
-#intro { position: fixed; inset: 0; z-index: 50; overflow: hidden; cursor: pointer; }
-#intro .bg { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 55%, #24123f 0%, #0c0718 45%, #040308 80%); }
-#intro .bg::after { content: ""; position: absolute; inset: -10%; background: radial-gradient(40% 30% at 70% 30%, rgba(120,230,255,.10), transparent 70%), radial-gradient(35% 30% at 25% 75%, rgba(255,60,200,.09), transparent 70%); animation: ineb 8s ease-in-out infinite alternate; }
-@keyframes ineb { to { transform: scale(1.15) rotate(5deg); } }
-#intro .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation: isway 7s ease-in-out infinite; }
-@keyframes isway { 0%,100% { transform: translate(0,0) rotate(0); } 50% { transform: translate(0,-6px) rotate(.8deg); } }
-#intro .ic { position: absolute; left: calc(var(--cw) * -.5); top: calc(var(--cw) * -2 / 3); width: var(--cw); height: calc(var(--cw) * 4 / 3); transform-style: preserve-3d; will-change: transform; }
-#intro .face { position: absolute; inset: 0; border-radius: calc(var(--cw) * .08); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 10px 26px -10px rgba(0,0,0,.9); }
-#intro .front { transform: rotateY(180deg); border: 2px solid rgba(255,255,255,.4); background: #111; }
-#intro .front img { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
-#intro .back { background-size: 100% 100%; border: 1px solid rgba(255,80,80,.55); }
-#intro .back::after { content: ""; position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 44%, rgba(255,190,170,.22) 50%, transparent 56%); animation: iglare 3.2s linear infinite; }
-@keyframes iglare { from { transform: translateX(-40%); } to { transform: translateX(40%); } }
-#intro .hand { position: absolute; left: calc(var(--cw) * -1.4); top: calc(var(--cw) * -1.3); width: calc(var(--cw) * 2.8); height: calc(var(--cw) * 3.3);
-  transform-origin: calc(var(--cw) * 1.4) calc(var(--cw) * 1.3); pointer-events: none; will-change: transform, opacity;
-  filter: drop-shadow(1.5px 0 rgba(255,40,100,.6)) drop-shadow(-1.5px 0 rgba(70,235,255,.6)); }
-#intro .hin { width: 100%; height: 100%; transform-origin: 50% 39%; animation: ihf 2.8s ease-in-out infinite; }
-@keyframes ihf { 0%,100% { transform: translate(0,0) rotate(0); } 50% { transform: translate(0,-3px) rotate(-1.5deg); } }
-#intro .hand svg { width: 100%; height: 100%; overflow: visible; display: block; }
+/* Intro : scène 3D (three.js) — des mains d'outre-ciel mélangent le paquet, tirent une carte au hasard, la lancent puis la coupent */
+#intro { position: fixed; inset: 0; z-index: 50; overflow: hidden; cursor: pointer; background: #07050d; }
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #intro .half { position: absolute; inset: 0; background-size: cover; background-position: center 15%; will-change: transform, opacity; }
 #intro .slash { position: absolute; left: -10%; right: -10%; top: 50%; height: 6px; margin-top: -3px; background: #fff;
   box-shadow: 0 0 30px 10px rgba(255,255,255,.8), 0 0 80px 30px rgba(190,160,255,.6); transform-origin: left center; }
@@ -386,211 +370,291 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
       + `<g filter="url(#f)" fill="#ff3d3d" opacity=".8">${corners}</g>`
       + `<g filter="url(#f)"><circle cx="150" cy="200" r="54" fill="none" stroke="#ff3d3d" stroke-opacity=".55" stroke-width="2"/><polygon points="${star(150, 200, 42, 14, 8)}" fill="#ff2b2b" stroke="#ffb199" stroke-width="1.5"/><circle cx="150" cy="200" r="6" fill="#fff4ee"><animate attributeName="r" values="5;8;5" dur="2.2s" repeatCount="indefinite"/></circle></g></svg>`;
   }
-  function handSVG(layer) {
-    const ys = [-46, -18, 10, 36];
-    if (layer === "under") {
-      const fingers = ys.map((y, i) => { const tip = i === 3 ? 64 : 72, d = `M24 ${y} C58 ${y - 2} ${tip + 2} ${y - 4} ${tip} ${y - 20}`;
-        return `<path d="${d}" fill="none" stroke="#a07bff" stroke-opacity=".55" stroke-width="16" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#0c0817" stroke-width="13" stroke-linecap="round"/><path d="${d}" fill="none" stroke="url(#ihb)" stroke-width="2.4" filter="url(#ihg)"/><circle cx="58" cy="${y - 3}" r="3" fill="#d6b0ff" filter="url(#ihg)"/>`; }).join("");
-      return `<path d="M-58 -34 C-64 30 -60 82 -40 104 L-62 210 L-190 600 L-60 600 L8 206 L34 102 C48 74 52 14 46 -42 C20 -58 -30 -56 -58 -34Z" fill="url(#ihk)" stroke="#a07bff" stroke-opacity=".55" stroke-width="1.6"/>`
-        + `<path d="M-48 120 L-94 102 L-56 140 Z M-56 152 L-110 144 L-64 172 Z M-66 186 L-124 190 L-74 206 Z M20 150 L52 128 L14 170 Z" fill="#0a0713" stroke="#b47bff" stroke-opacity=".6" stroke-width="1.2"/>`
-        + `<g fill="none" stroke="url(#ihb)" stroke-linecap="round" filter="url(#ihg)"><path d="M-24 112 L18 116 M-30 134 L12 140 M-37 156 L6 164 M-44 178 L0 188" stroke-width="4.5"/><path d="M-4 100 L-30 230" stroke-width="2" stroke-opacity=".8"/></g>` + fingers;
-    }
-    const claws = ys.map((y, i) => { const t = i === 3 ? 64 : 72; return `<path d="M${t + 3} ${y - 17} Q${t + 2} ${y - 36} ${t - 22} ${y - 42} Q${t - 10} ${y - 30} ${t - 6} ${y - 18} Z"/>`; }).join("");
-    const th = "M-60 92 C-80 52 -74 12 -52 -12";
-    return `<path d="${th}" fill="none" stroke="#a07bff" stroke-opacity=".55" stroke-width="19" stroke-linecap="round"/><path d="${th}" fill="none" stroke="#0c0817" stroke-width="16" stroke-linecap="round"/><path d="${th}" fill="none" stroke="url(#ihb)" stroke-width="2.6" filter="url(#ihg)"/><circle cx="-70" cy="40" r="3.2" fill="#d6b0ff" filter="url(#ihg)"/>`
-      + `<g fill="#eaf8ff" stroke="#7ef7ff" stroke-width="1" filter="url(#ihg)">${claws}<path d="M-57 -6 Q-56 -34 -30 -42 Q-42 -24 -45 -8 Z"/></g>`;
-  }
   function playIntro() {
     const pics = ["shadow","lya","fubuki","bloom","ocillia","anna","darcie","lygus","ombres","rin","elio","himeko","leviathans","mavuika","cyrene","archelino","evanescia","nanook","cipher","yaoguang"];
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return Promise.resolve();
-    return new Promise(done => {
-      const W = innerWidth, H = innerHeight;
-      const cw = Math.round(Math.max(64, Math.min(130, Math.min(W, H) * 0.2))), ch = cw * 4 / 3;
-      const ov = document.createElement("div");
-      ov.id = "intro";
-      ov.style.setProperty("--cw", cw + "px");
-      ov.innerHTML = `<div class="bg"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>`
-        + `<linearGradient id="ihk" x1="-80" y1="-80" x2="80" y2="220" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22163d"/><stop offset=".5" stop-color="#0d0919"/><stop offset="1" stop-color="#030207"/></linearGradient>`
-        + `<linearGradient id="ihb" x1="-90" y1="0" x2="90" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7ef7ff"/><stop offset=".5" stop-color="#b56cff"/><stop offset="1" stop-color="#ff52d9"/></linearGradient>`
-        + `<filter id="ihg" filterUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="700"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
-        + `</defs></svg><div class="stage"></div><span class="skip">Touchez pour passer</span>`;
-      document.body.appendChild(ov);
-      const stage = ov.querySelector(".stage");
-      const backUrl = `url("data:image/svg+xml,${encodeURIComponent(cardBackSVG())}")`;
-      const add = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; stage.appendChild(d); return d; };
-      const tfC = s => `translate(${s.x}px,${s.y}px) perspective(900px) rotate(${s.r}deg) rotateY(${s.ry}deg) scale(${s.s})`;
-      const tfH = s => `translate(${s.x}px,${s.y}px) rotate(${s.r}deg) scale(${s.s})`;
-      const cards = pics.map(p => {
-        const el = add("ic", `<div class="face back"></div><div class="face front"><img src="img/${p}.webp" alt=""></div>`);
-        el.querySelector(".back").style.backgroundImage = backUrl;
-        return { els: [el], tf: tfC, st: { x: 0, y: 0, r: 0, ry: 0, s: 1, o: 0 } };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+    const ov = document.createElement("div");
+    ov.id = "intro";
+    ov.innerHTML = `<canvas></canvas><span class="skip">Touchez pour passer</span>`;
+    document.body.appendChild(ov);
+    const T = [];
+    let finished = false, released = false, started = false, raf = 0, renderer = null, done;
+    const prom = new Promise(r => done = r);
+    const release = () => { if (!released) { released = true; done(); } };
+    const cleanup = () => { cancelAnimationFrame(raf); T.forEach(clearTimeout); try { renderer && renderer.dispose(); } catch (e) {} ov.remove(); };
+    const end = () => { if (finished) return; finished = true; cleanup(); release(); };
+    ov.addEventListener("click", end);
+    T.push(setTimeout(() => { if (!started) end(); }, 8000));
+    const wait = ms => new Promise(r => T.push(setTimeout(r, ms)));
+
+    (async () => {
+      const THREE = await import("three");
+      const { EffectComposer } = await import("three/addons/postprocessing/EffectComposer.js");
+      const { RenderPass } = await import("three/addons/postprocessing/RenderPass.js");
+      const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
+      const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
+      if (finished) return;
+      const W = innerWidth, H = innerHeight, aspect = W / H;
+      renderer = new THREE.WebGLRenderer({ canvas: ov.querySelector("canvas"), antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+      renderer.setSize(W, H);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x07050d);
+      scene.fog = new THREE.Fog(0x07050d, 10, 26);
+      const vfov = Math.max(40, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(58) / 2) / aspect) * 180 / Math.PI);
+      const camera = new THREE.PerspectiveCamera(vfov, aspect, 0.05, 80);
+      scene.add(camera);
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.6, 0.4, 0.92));
+      composer.addPass(new OutputPass());
+
+      // lumières
+      scene.add(new THREE.AmbientLight(0x9988cc, 0.6));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(1, 5, 3); scene.add(dl);
+      const lc = new THREE.PointLight(0x55e8ff, 14, 14, 1.2); lc.position.set(-3, 2.2, 2); scene.add(lc);
+      const lm = new THREE.PointLight(0xff3fd2, 14, 14, 1.2); lm.position.set(3, 1.6, -1.2); scene.add(lm);
+      const lr = new THREE.PointLight(0xff3020, 5, 5, 1.5); lr.position.set(0, 1.4, 0.8); scene.add(lr);
+
+      // ciel étoilé et nébuleuses
+      { const N = 1400, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), pal = [[1, 1, 1], [.5, .95, 1], [.8, .55, 1], [1, .4, .85]];
+        for (let i = 0; i < N; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 14 + Math.random() * 16, s = Math.sqrt(1 - u * u);
+          pos.set([r * s * Math.cos(a), r * u, r * s * Math.sin(a)], i * 3); const c = pal[i % 4], k = .6 + Math.random() * 1.2; col.set([c[0] * k, c[1] * k, c[2] * k], i * 3); }
+        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: .07, vertexColors: true, toneMapped: false, fog: false })));
+        const neb = (hex) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+          gr.addColorStop(0, hex); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
+        [["rgba(150,70,255,.55)", -6, 1, -9, 14], ["rgba(80,220,255,.35)", 7, 3, -10, 12], ["rgba(255,60,190,.35)", 2, -4, -8, 11]].forEach(([h, x, y, z, s]) => {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neb(h), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); scene.add(sp); }); }
+
+      // textures des cartes
+      const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+      const [backImg, ...faceImgs] = await Promise.all([loadImg("data:image/svg+xml," + encodeURIComponent(cardBackSVG())), ...pics.map(p => loadImg(`img/${p}.webp`))]);
+      if (finished) return;
+      const canvasTex = draw => { const c = document.createElement("canvas"); c.width = 300; c.height = 420; const g = c.getContext("2d");
+        g.beginPath(); g.roundRect ? g.roundRect(0, 0, 300, 420, 22) : g.rect(0, 0, 300, 420); g.clip(); draw(g);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+      const backTex = canvasTex(g => { if (backImg) g.drawImage(backImg, 0, 0, 300, 420); else { g.fillStyle = "#300"; g.fillRect(0, 0, 300, 420); } });
+      const backMat = new THREE.MeshBasicMaterial({ map: backTex, alphaTest: .5 });
+      const edgeMat = new THREE.MeshStandardMaterial({ color: 0x3a0d14, roughness: .6 });
+      const cardGeo = new THREE.BoxGeometry(1, 1.4, 0.008);
+      const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Zv = new THREE.Vector3(0, 0, 1), qa = new THREE.Quaternion();
+      const LAY = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);
+      const cards = pics.map((p, i) => {
+        const im = faceImgs[i];
+        const tex = canvasTex(g => { g.fillStyle = "#f4f0ff"; g.fillRect(0, 0, 300, 420); g.save(); g.beginPath(); g.roundRect ? g.roundRect(7, 7, 286, 406, 16) : g.rect(7, 7, 286, 406); g.clip();
+          g.fillStyle = "#111"; g.fillRect(7, 7, 286, 406);
+          if (im) { const s = Math.max(286 / im.width, 406 / im.height), w = im.width * s, h = im.height * s; g.drawImage(im, 7 + (286 - w) / 2, 7 + (406 - h) * .15, w, h); } g.restore(); });
+        const front = new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, color: new THREE.Color(.93, .93, .93) });
+        const m = new THREE.Mesh(cardGeo, [edgeMat, edgeMat, edgeMat, edgeMat, front, backMat]);
+        scene.add(m);
+        const st = { x: (Math.random() - .5) * 6, y: 4 + Math.random() * 2, z: (Math.random() - .5) * 3, tilt: 0, yaw: Math.random() * 6, flip: Math.random() * 6, spin: 0, s: 1 };
+        return { m, p: { ...st }, q: { ...st }, free: false };
       });
-      const hand = mir => {
-        const sv = layer => `<div class="hin"><svg viewBox="-140 -130 280 330"${mir ? ' style="transform:scaleX(-1)"' : ""}>${handSVG(layer)}</svg></div>`;
-        const u = add("hand", sv("under")), o = add("hand", sv("over"));
-        u.style.zIndex = 0; o.style.zIndex = 3000;
-        return { els: [u, o], tf: tfH, st: { x: 0, y: 0, r: 0, s: 1, o: 0 } };
+      const applyCard = c => { if (c.free) return; const p = c.p, q = c.m.quaternion;
+        c.m.position.set(p.x, p.y, p.z);
+        q.setFromAxisAngle(X, p.tilt); q.multiply(qa.setFromAxisAngle(Y, p.yaw)); q.multiply(LAY); q.multiply(qa.setFromAxisAngle(Y, p.flip)); q.multiply(qa.setFromAxisAngle(Zv, p.spin));
+        c.m.scale.setScalar(p.s); };
+
+      // mains d'outre-ciel : noires, os lumineux, griffes, pointes
+      const dark = new THREE.MeshStandardMaterial({ color: 0x150d28, roughness: .3, metalness: .75, emissive: 0x13082c, side: THREE.DoubleSide });
+      const spikeMat = new THREE.MeshStandardMaterial({ color: 0x1d1236, roughness: .25, metalness: .6, emissive: 0x3a1670, side: THREE.DoubleSide });
+      const glow = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), toneMapped: false });
+      const boneCols = [0x7ef7ff, 0x9fb2ff, 0xc07bff, 0xff5ad9];
+      const clawMat = glow(0xdff8ff, 1.7);
+      const makeHand = mir => {
+        const g = new THREE.Group(), fingers = [];
+        g.add(new THREE.Mesh(new THREE.BoxGeometry(.78, .12, .86), dark));
+        const chain = (root, lens, r0, boneMat) => { const segs = []; let parent = root;
+          lens.forEach((len, s) => { const j = new THREE.Group(); if (s > 0) j.position.x = lens[s - 1]; parent.add(j); const r = r0 - .008 * s;
+            const seg = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(.01, len - r), 4, 10), dark); seg.rotation.z = -Math.PI / 2; seg.position.x = len / 2; j.add(seg);
+            const bone = new THREE.Mesh(new THREE.CapsuleGeometry(.012, len * .7, 3, 6), boneMat); bone.rotation.z = -Math.PI / 2; bone.position.set(len / 2, r * .9, 0); j.add(bone);
+            const knot = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), boneMat); knot.position.set(0, r * .9, 0); j.add(knot);
+            segs.push(j); parent = j; });
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(.036, .22, 8), clawMat); claw.rotation.z = -Math.PI / 2 - .55; claw.position.x = lens[lens.length - 1] + .07; parent.add(claw);
+          return segs; };
+        [-.33, -.11, .11, .33].forEach((z, i) => { const root = new THREE.Group(); root.position.set(.3, 0, z); g.add(root);
+          fingers.push(chain(root, [.26, .2, .15].map(v => v * (i === 3 ? .85 : 1)), .055, glow(boneCols[i], 2.4))); });
+        const troot = new THREE.Group(); troot.position.set(-.36, .05, .5); troot.rotation.y = .7; g.add(troot);
+        const thumb = chain(troot, [.24, .2], .06, glow(0x7ef7ff, 2.4));
+        const wrist = new THREE.Vector3(-.42, -.02, .05), d = new THREE.Vector3(-.7, -.38, .62).normalize(), FL = 4.2;
+        const ws = new THREE.Mesh(new THREE.SphereGeometry(.24, 16, 12), dark); ws.position.copy(wrist); g.add(ws);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(.21, .36, FL, 16), dark);
+        fa.position.copy(wrist).addScaledVector(d, FL / 2); fa.quaternion.setFromUnitVectors(Y, d.clone().negate()); g.add(fa);
+        for (let i = 0; i < 6; i++) { const t = .35 + i * .3, r = .21 + .15 * t / FL; const ring = new THREE.Mesh(new THREE.TorusGeometry(r + .008, .016, 6, 40), glow(i % 2 ? 0xb56cff : 0x7ef7ff, 2.2));
+          ring.rotation.x = Math.PI / 2; ring.position.y = FL / 2 - t; fa.add(ring); }
+        for (let i = 0; i < 8; i++) { const t = .55 + i * .38, r = .21 + .15 * t / FL, ph = (i % 2 ? .4 : 2.7) + (Math.random() - .5) * .6;
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(.055, .38 + Math.random() * .15, 5), spikeMat); const dir = new THREE.Vector3(Math.cos(ph), -.55, Math.sin(ph)).normalize();
+          sp.quaternion.setFromUnitVectors(Y, dir); sp.position.set(Math.cos(ph) * r, FL / 2 - t, Math.sin(ph) * r).addScaledVector(dir, .17); fa.add(sp); }
+        if (mir) g.scale.x = -1;
+        scene.add(g);
+        const st = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, curl: .3, thumb: .3 };
+        return { g, fingers, thumb, mir, ph: Math.random() * 6, p: { ...st }, q: { ...st } };
       };
-      const L = hand(false), R = hand(true);
-      const T = [];
-      let finished = false, released = false;
-      const release = () => { if (!released) { released = true; done(); } };
-      const end = () => { if (finished) return; finished = true; T.forEach(clearTimeout); ov.remove(); release(); };
-      ov.addEventListener("click", end);
-      const wait = ms => new Promise(r => T.push(setTimeout(r, ms)));
-      const at = (ms, f) => T.push(setTimeout(f, ms));
-      const lerp = (a, b, t) => { const o = {}; for (const k in b) o[k] = a[k] + (b[k] - a[k]) * t; return o; };
-      const fr = (o, s) => ({ transform: o.tf(s), opacity: s.o });
-      const put = o => o.els.forEach(e => { e.style.transform = o.tf(o.st); if (o.tf === tfC) e.querySelectorAll(".face").forEach(f => f.style.opacity = o.st.o); else e.style.opacity = o.st.o; });
+      const applyHand = (h, tm) => { const p = h.p; h.g.position.set(p.x, p.y + Math.sin(tm * 1.6 + h.ph) * .025, p.z); h.g.rotation.set(p.rx, p.ry, p.rz);
+        h.fingers.forEach((s, i) => { const c = p.curl + Math.sin(tm * 2.3 + i * 1.3 + h.ph) * .07; s[0].rotation.z = c * .25; s[1].rotation.z = c * 1.35; s[2].rotation.z = c * 1.1; });
+        h.thumb[0].rotation.z = .9 - p.thumb * .25; h.thumb[1].rotation.z = -p.thumb * 1.25; };
+      const L = makeHand(false), R = makeHand(true);
+
+      // caméra
+      const cam = { p: { az: -.75, el: .32, r: 9.5, tx: 0, ty: .4, tz: 0 } }; cam.q = { ...cam.p };
+      const tgt = new THREE.Vector3();
+      const applyCam = tm => { const p = cam.p, az = p.az + Math.sin(tm * .5) * .045, el = p.el + Math.sin(tm * .7) * .025;
+        tgt.set(p.tx, p.ty, p.tz); camera.position.set(tgt.x + p.r * Math.sin(az) * Math.cos(el), tgt.y + p.r * Math.sin(el), tgt.z + p.r * Math.cos(az) * Math.cos(el)); camera.lookAt(tgt); };
+
+      // moteur d'animation
+      let tws = [];
+      const E = { io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: t => 1 - Math.pow(1 - t, 3), in: t => t * t * t, lin: t => t };
+      const tw = (dur, fn, delay = 0, ease = E.io) => tws.push({ t0: performance.now() + delay, dur: Math.max(1, dur), fn, ease });
       const go = (o, to, dur, opt = {}) => {
-        const a = o.st, b = { ...a, ...to };
-        const kf = [fr(o, a), ...(opt.via || []).map(v => ({ ...fr(o, { ...lerp(a, b, v.off), ...v }), offset: v.off })), fr(o, b)];
-        o.st = b;
-        const tm = { duration: Math.max(1, dur), delay: opt.delay || 0, easing: opt.easing || "cubic-bezier(.45,.05,.3,1)", fill: "both" };
-        if (o.tf === tfC) { // l'opacité va sur les faces, sinon la 3D de la carte s'aplatit
-          kf.forEach(f => delete f.opacity);
-          if (a.o !== b.o) o.els[0].querySelectorAll(".face").forEach(f => f.animate([{ opacity: a.o }, { opacity: b.o }], tm));
-        }
-        o.els.forEach(e => e.animate(kf, tm));
+        const bump = opt.bump || {}; to = { ...to }; for (const k in bump) if (!(k in to)) to[k] = o.q[k];
+        const keys = Object.keys(to), from = {}; keys.forEach(k => from[k] = o.q[k]); Object.assign(o.q, to);
+        tw(dur, t => { keys.forEach(k => o.p[k] = from[k] + (to[k] - from[k]) * t + (bump[k] || 0) * Math.sin(Math.PI * t)); }, opt.delay || 0, opt.ease || E.io);
       };
-      const n = cards.length, C = i => cards[i], Z = (i, v) => { cards[i].els[0].style.zIndex = v; };
+      const n = cards.length, C = i => cards[i], TH = .012;
       let order = cards.map((_, i) => i);
-      const sp = (k, cx, cy) => ({ x: cx + k * 0.22, y: cy - k * 0.3 });
-      const restZ = () => order.forEach((ci, k) => Z(ci, k + 1));
-      const Rrest = { x: 1.55 * cw, y: 0.35 * ch, r: -14 };
-      L.st = { x: -W * 0.35, y: H * 0.7, r: -25, s: 1, o: 0 };
-      R.st = { x: W * 0.4, y: H * 0.7, r: 25, s: 1, o: 0 };
-      order.forEach((ci, k) => Object.assign(C(ci).st, sp(k, 0, -0.5 * ch)));
-      restZ(); cards.forEach(put); put(L); put(R);
-
-      // retourner tout le paquet (l'ordre s'inverse comme avec un vrai paquet)
-      const turn = async () => {
+      const cy = (k, hy = 0) => hy + .066 + k * TH;
+      const Rrest = { x: 1.9, y: -.3, z: .45, rx: 0, ry: -.35, rz: 0, curl: .45, thumb: .3 };
+      Object.assign(L.p, { x: -3.5, y: -2.8, z: 3, ry: .4 }); L.q = { ...L.p };
+      Object.assign(R.p, { x: 4, y: -2.8, z: 3, ry: -.4 }); R.q = { ...R.p };
+      const turn = async (cx = 0) => {
+        const ym = cy((n - 1) / 2);
+        order.forEach(ci => { const c = C(ci), h = c.q.y - ym, f0 = c.q.flip;
+          c.q.flip = f0 + Math.PI; c.q.y = ym - h; c.q.x = cx;
+          tw(700, t => { const th = Math.PI * t; c.p.x = cx + h * Math.sin(th); c.p.y = ym + h * Math.cos(th) + .5 * Math.sin(th); c.p.flip = f0 + th; }); });
         order.reverse();
-        order.forEach((ci, k) => go(C(ci), { ...sp(k, 0, 0), r: 0, ry: C(ci).st.ry + 180 }, 600, { via: [{ off: .5, y: -0.35 * ch, s: 1.06 }] }));
-        at(300, restZ);
-        go(L, { x: 0, y: 0, r: 0 }, 600, { via: [{ off: .5, r: -14, y: -0.1 * ch }] });
-        await wait(660);
+        go(L, { rz: L.q.rz }, 700, { bump: { rz: -.5, y: .35 } });
+        await wait(760);
       };
-      // mélange à l'américaine : deux paquets qui s'entrelacent, puis le pont
       const riffle = async () => {
-        const h = Math.round(n / 2 + (Math.random() * 4 - 2)), A = order.slice(0, h), B = order.slice(h), dx = 0.62 * cw;
-        A.forEach((ci, k) => { Z(ci, 500 + k); go(C(ci), { ...sp(k, -dx, 0), r: 9 }, 480, { delay: 60 }); });
-        B.forEach((ci, k) => { Z(ci, 600 + k); go(C(ci), { ...sp(k, dx, 0), r: -9 }, 480, { via: [{ off: .5, y: -0.45 * ch, x: 0.3 * dx }] }); });
-        go(L, { x: -dx, y: 0, r: 9 }, 540); go(R, { x: dx, y: 0, r: -9 }, 480);
-        await wait(560);
-        A.forEach(ci => go(C(ci), { r: 17 }, 220)); B.forEach(ci => go(C(ci), { r: -17 }, 220));
-        go(L, { r: 17 }, 220); go(R, { r: -17 }, 220);
-        await wait(240);
+        const h = Math.round(n / 2 + (Math.random() * 4 - 2)), A = order.slice(0, h), B = order.slice(h), dx = .72, f = C(order[0]).q.flip;
+        A.forEach((ci, k) => go(C(ci), { x: -dx, y: cy(k, .3), flip: f + .35, yaw: 0 }, 520, { delay: 60 }));
+        B.forEach((ci, k) => go(C(ci), { x: dx, y: cy(k, .3), flip: f - .35, yaw: 0 }, 520, { bump: { y: .55 } }));
+        go(L, { x: -dx, y: .3, rz: -.35, curl: .8 }, 560); go(R, { x: dx, y: .3, z: 0, ry: 0, rz: .35, curl: .8 }, 520);
+        go(cam, { az: .42, el: .55, r: 4.3 }, 1400);
+        await wait(640);
         const seq = []; let i = 0, j = 0;
-        while (i < A.length || j < B.length) {
-          const fromA = j >= B.length || (i < A.length && Math.random() < .5), m = Math.random() < .35 ? 2 : 1;
-          for (let q = 0; q < m; q++) { if (fromA && i < A.length) seq.push(A[i++]); else if (!fromA && j < B.length) seq.push(B[j++]); }
-        }
-        const d = 40;
-        seq.forEach((ci, k) => { at(k * d, () => Z(ci, k + 1)); go(C(ci), { ...sp(k, 0, 0.04 * ch), r: (Math.random() - .5) * 7 }, 240, { delay: k * d, easing: "cubic-bezier(.5,0,.75,.5)" }); });
-        go(L, { x: -0.45 * cw, r: 6 }, n * d); go(R, { x: 0.45 * cw, r: -6 }, n * d);
-        await wait(n * d + 260);
+        while (i < A.length || j < B.length) { const fa = j >= B.length || (i < A.length && Math.random() < .5), m = Math.random() < .35 ? 2 : 1;
+          for (let q = 0; q < m; q++) { if (fa && i < A.length) seq.push(A[i++]); else if (!fa && j < B.length) seq.push(B[j++]); } }
+        const d = 42;
+        seq.forEach((ci, k) => go(C(ci), { x: (Math.random() - .5) * .04, y: cy(k), flip: f, yaw: (Math.random() - .5) * .08 }, 300, { delay: k * d, ease: E.in }));
+        go(L, { x: -.62 }, n * d); go(R, { x: .62 }, n * d);
+        await wait(n * d + 320);
         order = seq;
-        order.forEach((ci, k) => go(C(ci), { ...sp(k, 0, 0), r: 0 }, 420, { delay: (n - 1 - k) * 9, via: [{ off: .45, y: -0.2 * ch, s: 1.06 }] }));
-        go(L, { x: 0, y: 0, r: 0 }, 450); go(R, { x: 0.3 * cw, y: -0.12 * ch, r: -6 }, 400);
-        await wait(420 + 9 * n + 60);
-        go(R, Rrest, 450);
-        await wait(250);
+        order.forEach((ci, k) => go(C(ci), { x: 0, yaw: 0 }, 460, { delay: (n - 1 - k) * 11, bump: { y: .3, flip: k % 2 ? .25 : -.25 } }));
+        go(L, { x: 0, y: 0, rz: 0, curl: 1 }, 500); go(R, Rrest, 600, { delay: 150 });
+        await wait(460 + 11 * n + 120);
       };
-      // cascade : les cartes jaillissent d'une main à l'autre en arc
       const spring = async () => {
-        const top = -0.75 * ch, bot = 0.5 * ch;
-        order.forEach((ci, k) => { Z(ci, 600 + k); go(C(ci), sp(k, 0, top), 480, { delay: k * 6 }); });
-        go(R, { x: 0, y: top, r: 0 }, 520); go(L, { x: 0, y: bot, r: 0 }, 520);
-        await wait(600);
-        go(R, { s: .93 }, 150);
-        await wait(150);
-        const seq = order.slice().reverse(), d = 32, sx = (Math.random() < .5 ? -1 : 1) * cw, g = sx > 0 ? 1 : -1;
-        seq.forEach((ci, k) => { at(k * d, () => Z(ci, k + 1)); go(C(ci), { ...sp(k, 0, bot), r: (Math.random() - .5) * 8 }, 460, { delay: k * d, easing: "linear",
-          via: [{ off: .25, x: .32 * sx, r: 10 * g }, { off: .5, x: .46 * sx, r: 15 * g, s: 1.05 }, { off: .75, x: .32 * sx, r: 8 * g }] }); });
-        go(R, { y: top - 0.1 * ch, s: 1 }, n * d + 300);
-        go(L, { y: bot + 0.05 * ch }, n * d, { via: [{ off: .5, y: bot + 0.12 * ch }] });
-        await wait(n * d + 500);
+        const top = 1.45, tl = 1.05, nx = 0, ny = Math.cos(tl), nz = Math.sin(tl);
+        order.forEach((ci, k) => go(C(ci), { x: 0, y: top + (.066 + k * TH) * ny, z: (.066 + k * TH) * nz, tilt: tl }, 560, { delay: k * 6 }));
+        go(R, { x: 0, y: top, z: 0, rx: tl, ry: 0, rz: 0, curl: .9 }, 600); go(L, { x: 0, y: -.25, z: .55, rz: 0, curl: .45 }, 600);
+        go(cam, { az: -.5, el: .42, r: 5.3, ty: .6 }, 1300);
+        await wait(700);
+        const seq = order.slice().reverse(), d = 34, sx = Math.random() < .5 ? -1 : 1;
+        seq.forEach((ci, k) => go(C(ci), { x: 0, y: cy(k, -.25), z: .55, tilt: 0, yaw: (Math.random() - .5) * .1 }, 520, { delay: k * d, ease: E.lin, bump: { z: .9, x: .55 * sx, flip: (Math.random() - .5) * .8 } }));
+        go(L, { curl: .9 }, n * d + 300);
+        await wait(n * d + 560);
         order = seq;
-        order.forEach((ci, k) => go(C(ci), sp(k, 0, 0), 500, { delay: k * 4 }));
-        go(L, { x: 0, y: 0 }, 520); go(R, Rrest, 560);
-        await wait(620);
+        order.forEach((ci, k) => go(C(ci), { x: 0, y: cy(k), z: 0 }, 560, { delay: k * 4 }));
+        go(L, { x: 0, y: 0, z: 0, curl: 1 }, 580); go(R, Rrest, 650);
+        go(cam, { az: 0, el: .72, r: 5.2, ty: .3 }, 900);
+        await wait(700);
       };
 
-      (async () => {
-        // 1. les mains surgissent, le paquet tombe dans la paume
-        go(L, { x: 0, y: 0, r: 0, o: 1 }, 1000, { easing: "cubic-bezier(.2,.8,.3,1)" });
-        go(R, { ...Rrest, o: 1 }, 1100, { delay: 150, easing: "cubic-bezier(.2,.8,.3,1)" });
-        order.forEach((ci, k) => go(C(ci), { ...sp(k, 0, 0), o: 1 }, 650, { delay: 450 + k * 15, easing: "cubic-bezier(.3,1.4,.5,1)" }));
-        await wait(1350);
-        // 2. éventail, vague qui retourne les cartes, puis on referme
-        const Rf = 0.45 * ch;
-        order.forEach((ci, k) => { const a = -55 + 110 * k / (n - 1), t = a * Math.PI / 180; go(C(ci), { x: Rf * Math.sin(t), y: Rf - Rf * Math.cos(t), r: a }, 750, { delay: k * 14 }); });
-        go(L, { y: 0.12 * ch }, 750); go(R, { x: 1.3 * cw, y: -0.1 * ch, r: -30 }, 800);
-        await wait(950);
-        order.forEach((ci, k) => go(C(ci), { ry: 180 }, 420, { delay: k * 32, via: [{ off: .5, s: 1.08 }] }));
-        go(R, { x: 1.45 * cw, y: -0.45 * ch, r: -40 }, 900);
-        await wait(420 + 32 * n + 400);
-        order.forEach((ci, k) => go(C(ci), { ...sp(k, 0, 0), r: 0 }, 550, { delay: (n - 1 - k) * 10 }));
-        go(L, { y: 0 }, 550); go(R, Rrest, 600);
-        await wait(700);
-        await turn();
-        // 3. mélanges
-        await riffle();
-        await spring();
-        // 4. ruban face visible : les personnages sont bien mélangés
-        await turn();
-        const sw = Math.min(W * 0.84, cw + (n - 1) * cw * 0.38), step = (sw - cw) / (n - 1), x0 = -sw / 2 + cw / 2, sy = 0.1 * ch;
-        order.forEach((ci, k) => go(C(ci), sp(k, x0, sy), 550));
-        go(R, { x: x0, y: sy, r: -4 }, 550);
-        go(L, { x: -W * 0.45, y: H * 0.4, r: -35, o: 0 }, 700);
-        await wait(650);
-        const TS = 1100;
-        order.forEach((ci, k) => go(C(ci), { x: x0 + k * step, y: sy }, TS * k / (n - 1), { easing: "linear" }));
-        go(R, { x: x0 + (n - 1) * step }, TS, { easing: "linear" });
-        await wait(TS + 250);
-        // 5. retournement en domino
-        go(R, { x: x0 + (n - 1) * step + 0.4 * cw, y: -0.8 * ch, r: -20 }, 500);
-        order.forEach((ci, k) => go(C(ci), { ry: C(ci).st.ry + 180 }, 380, { delay: 200 + k * 42, via: [{ off: .5, y: sy - 0.14 * ch }] }));
-        await wait(200 + 42 * n + 400);
-        // 6. une carte tirée au hasard
-        const j = Math.floor(Math.random() * n), pi = order[j], pc = C(pi), px = x0 + j * step;
-        go(R, { x: px, y: sy, r: 0 }, 650, { via: [{ off: .5, y: -0.6 * ch }] });
-        await wait(700);
-        Z(pi, 999);
-        go(pc, { y: sy - 0.85 * ch, r: -5 }, 450, { easing: "cubic-bezier(.2,.8,.3,1)" });
-        go(R, { y: sy - 0.85 * ch, r: -5 }, 450, { easing: "cubic-bezier(.2,.8,.3,1)" });
-        order.forEach((ci, k) => { if (k !== j) go(C(ci), { y: sy + 0.35 * ch, o: 0 }, 550, { delay: 250 + Math.abs(k - j) * 25 }); });
-        await wait(600);
-        go(pc, { x: 0, y: -0.15 * ch, r: 0, ry: pc.st.ry + 180, s: 1.25 }, 600, { via: [{ off: .5, s: 1.4 }] });
-        go(R, { x: 0.35 * cw, y: -0.05 * ch, r: 15 }, 600);
-        await wait(750);
-        // 7. lancée vers l'écran en tournoyant
-        const S = Math.max(W / cw, H / ch) * 1.35;
-        go(R, { x: 0.9 * cw, y: 0.6 * ch, r: 35, s: 1.4, o: 0 }, 450, { easing: "cubic-bezier(.4,0,.2,1)" });
-        go(pc, { x: 0, y: 0, r: 720, ry: pc.st.ry + 360, s: S }, 950, { easing: "cubic-bezier(.55,0,.85,.45)" });
-        await wait(950);
-        // 8. la carte est coupée en deux
-        const src = pc.els[0].querySelector("img").src;
-        const t = 35 + Math.random() * 30, b = 100 - t;
-        ov.insertAdjacentHTML("beforeend",
-          `<div class="half a" style="background-image:url('${src}');clip-path:polygon(0 0,100% 0,100% ${t}%,0 ${b}%)"></div>` +
-          `<div class="half b" style="background-image:url('${src}');clip-path:polygon(0 ${b}%,100% ${t}%,100% 100%,0 100%)"></div>` +
-          `<div class="slash"></div>`);
-        stage.style.display = "none";
-        const ang = Math.atan2((t - b) / 100 * innerHeight, innerWidth) * 180 / Math.PI;
-        const sl = ov.querySelector(".slash");
-        sl.style.top = ((t + b) / 2) + "%";
-        sl.animate([{ transform: `rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .4 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }],
-          { duration: 520, easing: "ease-out", fill: "forwards" });
-        await wait(180);
-        ov.querySelector(".bg").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
-        release();
-        ov.querySelector(".half.a").animate([{ transform: "none", opacity: 1 }, { transform: `translate(-8%, -70%) rotate(${-6 - Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
-        const last = ov.querySelector(".half.b").animate([{ transform: "none", opacity: 1 }, { transform: `translate(8%, 70%) rotate(${6 + Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
-        last.onfinish = () => { finished = true; ov.remove(); };
-      })();
-    });
+      // boucle de rendu
+      let tm0 = performance.now();
+      const frame = () => {
+        raf = requestAnimationFrame(frame);
+        const nw = performance.now(), tm = (nw - tm0) / 1000;
+        for (const w of tws) { let u = (nw - w.t0) / w.dur; if (u < 0) continue; if (u >= 1) { u = 1; w.done = true; } w.fn(w.ease(u)); }
+        tws = tws.filter(w => !w.done);
+        cards.forEach(applyCard); applyHand(L, tm); applyHand(R, tm); applyCam(tm);
+        backMat.color.setScalar(.92 + Math.sin(tm * 2.6) * .08);
+        composer.render();
+      };
+      started = true;
+      frame();
+
+      // 1. arrivée : les mains surgissent, les cartes tombent en tournoyant dans la paume
+      go(L, { x: 0, y: 0, z: 0, ry: 0, curl: 1, thumb: 1 }, 1300, { ease: E.out });
+      go(R, Rrest, 1400, { delay: 150, ease: E.out });
+      go(cam, { az: 0, el: .72, r: 5.2, ty: .3 }, 2000);
+      order.forEach((ci, k) => go(C(ci), { x: 0, y: cy(k), z: 0, yaw: 0, flip: Math.PI, tilt: 0 }, 900, { delay: 300 + k * 45, ease: E.out }));
+      await wait(300 + 45 * n + 900);
+      // 2. éventail, vague qui révèle les personnages, on referme et on retourne
+      const dd = .62;
+      order.forEach((ci, k) => { const a = -1.05 + 2.1 * k / (n - 1); go(C(ci), { x: -dd * Math.sin(a), z: .62 - dd * Math.cos(a), yaw: a }, 850, { delay: k * 14 }); });
+      go(cam, { az: .28, el: 1.0, r: 4.7 }, 1300); go(R, { x: 1.6, y: .1, z: -.2, ry: -.6, curl: .2 }, 900);
+      await wait(1000);
+      order.forEach((ci, k) => go(C(ci), { flip: C(ci).q.flip + Math.PI }, 480, { delay: k * 38, bump: { y: .3 } }));
+      go(cam, { az: -.22 }, 1400);
+      await wait(480 + 38 * n + 350);
+      order.forEach((ci, k) => go(C(ci), { x: 0, z: 0, yaw: 0 }, 600, { delay: (n - 1 - k) * 10 }));
+      go(R, Rrest, 700);
+      go(cam, { az: 0, el: .72, r: 5.2 }, 900);
+      await wait(700);
+      await turn();
+      // 3. mélange à l'américaine puis cascade
+      await riffle();
+      await spring();
+      // 4. ruban face visible
+      await turn();
+      go(cam, { az: 0, el: 1.08, r: 5.6, ty: 0 }, 900);
+      const visW = 2 * Math.tan(THREE.MathUtils.degToRad(vfov) / 2) * 5.6 * aspect;
+      const sw = Math.min(4.8, visW * .86), step = (sw - 1) / (n - 1), x0 = -sw / 2 + .5;
+      order.forEach(ci => go(C(ci), { x: x0 }, 600));
+      go(R, { x: x0, y: 0, z: 0, ry: 0, rz: 0, curl: 1 }, 600);
+      go(L, { x: -4.5, y: -2.5, z: 2.5, curl: .3 }, 900);
+      await wait(700);
+      const TS = 1150;
+      order.forEach((ci, k) => go(C(ci), { x: x0 + k * step, y: .066 + k * .004 }, TS * k / (n - 1), { ease: E.lin }));
+      go(R, { x: x0 + (n - 1) * step }, TS, { ease: E.lin });
+      await wait(TS + 250);
+      // 5. retournement en domino
+      go(R, { x: x0 + (n - 1) * step + .5, y: 1.1, z: -.6, curl: .3 }, 600);
+      order.forEach((ci, k) => go(C(ci), { flip: C(ci).q.flip + Math.PI }, 440, { delay: 150 + k * 46, bump: { y: .54 } }));
+      await wait(150 + 46 * n + 450);
+      // 6. une carte tirée au hasard
+      const j = Math.floor(Math.random() * n), pc = C(order[j]), px = x0 + j * step;
+      go(R, { x: px, y: .25, z: 0, rz: 0, curl: .6 }, 700, { bump: { y: .5 } });
+      go(cam, { az: .15, el: .8, r: 4.6, tx: px * .6 }, 1100);
+      await wait(760);
+      go(R, { y: .95, curl: 1 }, 500, { ease: E.out });
+      go(pc, { y: 1.02, tilt: .35 }, 500, { ease: E.out });
+      order.forEach((ci, k) => { if (k !== j) { const c = C(ci); go(c, { y: -4.5, x: c.q.x * 1.4, flip: c.q.flip + (Math.random() - .5) * 8, yaw: (Math.random() - .5) * 4 }, 1300, { delay: 200 + Math.abs(k - j) * 30, ease: E.in }); } });
+      go(L, { y: -4 }, 900, { ease: E.in });
+      await wait(600);
+      // révélation : la carte vient face à nous en tournant
+      pc.free = true; camera.attach(pc.m);
+      const th2 = Math.tan(THREE.MathUtils.degToRad(vfov) / 2), D1 = 1.4 / (.5 * 2 * th2), D2 = 1.4 / (1.7 * 2 * th2);
+      const p0 = pc.m.position.clone(), q0 = pc.m.quaternion.clone(), I = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion();
+      tw(950, t => { pc.m.position.lerpVectors(p0, new THREE.Vector3(0, 0, -D1), t); qt.slerpQuaternions(q0, I, t); qt.multiply(qs.setFromAxisAngle(Y, Math.PI * 2 * t)); pc.m.quaternion.copy(qt); });
+      go(R, { x: R.q.x + 1.5, y: -2.5, z: 2, curl: .2 }, 900, { ease: E.in });
+      await wait(1150);
+      // 7. lancée vers l'écran en tournoyant
+      tw(900, t => { pc.m.position.set(0, 0, -(D1 + (D2 - D1) * t)); pc.m.quaternion.setFromAxisAngle(Zv, Math.PI * 4 * t).multiply(qs.setFromAxisAngle(Y, Math.PI * 2 * t)); }, 0, E.in);
+      await wait(900);
+      // 8. la carte est coupée en deux
+      const src = `img/${pics[cards.indexOf(pc)]}.webp`;
+      const t = 35 + Math.random() * 30, b = 100 - t;
+      ov.insertAdjacentHTML("beforeend",
+        `<div class="half a" style="background-image:url('${src}');clip-path:polygon(0 0,100% 0,100% ${t}%,0 ${b}%)"></div>` +
+        `<div class="half b" style="background-image:url('${src}');clip-path:polygon(0 ${b}%,100% ${t}%,100% 100%,0 100%)"></div>` +
+        `<div class="slash"></div>`);
+      cancelAnimationFrame(raf); ov.querySelector("canvas").style.display = "none"; ov.style.background = "transparent";
+      const ang = Math.atan2((t - b) / 100 * innerHeight, innerWidth) * 180 / Math.PI;
+      const sl = ov.querySelector(".slash");
+      sl.style.top = ((t + b) / 2) + "%";
+      sl.animate([{ transform: `rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .4 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }],
+        { duration: 520, easing: "ease-out", fill: "forwards" });
+      await wait(180);
+      release();
+      ov.querySelector(".half.a").animate([{ transform: "none", opacity: 1 }, { transform: `translate(-8%, -70%) rotate(${-6 - Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
+      const last = ov.querySelector(".half.b").animate([{ transform: "none", opacity: 1 }, { transform: `translate(8%, 70%) rotate(${6 + Math.random() * 6}deg)`, opacity: 0 }], { duration: 850, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" });
+      last.onfinish = () => { finished = true; cleanup(); };
+    })().catch(err => { console.warn("intro 3D indisponible :", err); end(); });
+    return prom;
   }
 
   function sideHTML(u) {
