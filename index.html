@@ -301,6 +301,20 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 #cardfx svg.chains { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 6px rgba(170,110,255,.8)) drop-shadow(0 4px 6px rgba(0,0,0,.8)); }
 #cardfx .lockmsg { position: absolute; left: 50%; top: calc(50% + 70px); transform: translateX(-50%); font-family: var(--ui); letter-spacing: .18em; text-transform: uppercase;
   font-size: 14px; color: #ffd7f2; text-shadow: 0 0 12px rgba(255,90,210,.9), 0 2px 4px #000; white-space: nowrap; }
+
+/* Ouverture d'une catégorie : chaque univers a son effet (gel, papier qui brûle, cartes, blocs, magie enchaînée) */
+#unifx { position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: pointer; perspective: 1000px; }
+#unifx canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#unifx .shard { position: absolute; inset: 0; background-size: 100% 100%; will-change: transform, opacity; }
+#unifx .veil { position: absolute; inset: 0; background: #07050d; }
+#unifx .pc { position: absolute; left: 0; top: 0; width: var(--w); height: calc(var(--w) * 4 / 3); margin: calc(var(--w) * -2 / 3) 0 0 calc(var(--w) * -.5);
+  border-radius: 12px; overflow: hidden; border: 3px solid rgba(255,255,255,.85); background: #111; will-change: transform, opacity;
+  box-shadow: 0 16px 40px -10px rgba(0,0,0,.9), 0 0 30px -6px rgba(230,190,90,.55); }
+#unifx .pc img { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
+#unifx svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#unifx .ring { position: absolute; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 30px 8px rgba(190,235,255,.9), inset 0 0 30px 6px rgba(190,235,255,.8); pointer-events: none; }
+body > *:not(#unifx):not(#intro):not(#cardfx) { transition: filter .8s; }
+body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
 </style>
 </head>
 <body data-u="home">
@@ -923,6 +937,215 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
     })();
   }
 
+  /* Animations d'ouverture des catégories */
+  let lastPt = null;
+  addEventListener("pointerdown", e => { lastPt = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const UFX = {
+    // Fybilis : le gel se répand depuis l'icône, puis se brise
+    async fybilis(c) {
+      const { W, H, o } = c, R = Math.hypot(Math.max(o.x, W - o.x), Math.max(o.y, H - o.y));
+      const fc = document.createElement("canvas"); fc.width = W; fc.height = H; const g = fc.getContext("2d");
+      const gr = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, R);
+      gr.addColorStop(0, "rgba(240,252,255,.97)"); gr.addColorStop(.45, "rgba(175,222,250,.95)"); gr.addColorStop(1, "rgba(105,165,228,.96)");
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < W * H / 220; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .4})`; g.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6); }
+      g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1;
+      const dend = (x, y, a, len, d) => { if (d > 4 || len < 4) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); dend(x2, y2, a + rnd(-.25, .25), len * .75, d + 1);
+        if (Math.random() < .7) dend((x + x2) / 2, (y + y2) / 2, a + (Math.random() < .5 ? 1 : -1) * rnd(.6, 1), len * .5, d + 1); };
+      for (let k = 0; k < Math.round(W * H / 9000); k++) { const x = Math.random() * W, y = Math.random() * H, a0 = Math.random(); for (let j = 0; j < 6; j++) dend(x, y, j * Math.PI / 3 + a0, rnd(18, 42), 0); }
+      fc.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+      c.ov.appendChild(fc);
+      const ring = document.createElement("div"); ring.className = "ring"; c.ov.appendChild(ring);
+      fc.animate([{ clipPath: `circle(0px at ${o.x}px ${o.y}px)` }, { clipPath: `circle(${R + 40}px at ${o.x}px ${o.y}px)` }], { duration: 1000, easing: "cubic-bezier(.5,0,.4,1)", fill: "both" });
+      ring.animate([{ left: o.x + "px", top: o.y + "px", width: "0px", height: "0px", marginLeft: "0px", marginTop: "0px", opacity: 1 },
+        { left: o.x + "px", top: o.y + "px", width: 2 * (R + 40) + "px", height: 2 * (R + 40) + "px", marginLeft: -(R + 40) + "px", marginTop: -(R + 40) + "px", opacity: .2 }],
+        { duration: 1000, easing: "cubic-bezier(.5,0,.4,1)", fill: "forwards" });
+      await c.wait(1150); ring.remove();
+      // fissures depuis le point d'impact
+      let svg = `<svg viewBox="0 0 ${W} ${H}"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #bfefff)">`;
+      for (let i = 0; i < 11; i++) { let a = i / 11 * Math.PI * 2 + rnd(-.2, .2), x = o.x, y = o.y, pts = `${x},${y}`;
+        while (x > -50 && x < W + 50 && y > -50 && y < H + 50) { const l = rnd(30, 70); a += rnd(-.35, .35); x += Math.cos(a) * l; y += Math.sin(a) * l; pts += ` ${x.toFixed(0)},${y.toFixed(0)}`; }
+        svg += `<polyline points="${pts}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`; }
+      c.ov.insertAdjacentHTML("beforeend", svg + "</g></svg>");
+      const cracks = c.ov.querySelector("svg");
+      cracks.querySelectorAll("polyline").forEach(p => p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" }));
+      await c.wait(300);
+      // éclats
+      const url = fc.toDataURL(), cols = Math.max(5, Math.round(W / 130)), rows = Math.max(4, Math.round(H / 130)), P = [];
+      for (let j = 0; j <= rows; j++) { P[j] = []; for (let i = 0; i <= cols; i++) P[j][i] = [i === 0 || i === cols ? i / cols * W : (i + rnd(-.35, .35)) / cols * W, j === 0 || j === rows ? j / rows * H : (j + rnd(-.35, .35)) / rows * H]; }
+      const frag = document.createDocumentFragment(), maxD = Math.hypot(W, H);
+      const tri = (a, b, d) => { const cx = (a[0] + b[0] + d[0]) / 3, cy = (a[1] + b[1] + d[1]) / 3, el = document.createElement("div"); el.className = "shard";
+        el.style.backgroundImage = `url(${url})`; el.style.clipPath = `polygon(${[a, b, d].map(p => `${(p[0] / W * 100).toFixed(2)}% ${(p[1] / H * 100).toFixed(2)}%`).join(",")})`;
+        el.style.transformOrigin = `${cx}px ${cy}px`; frag.appendChild(el);
+        const dx = cx - o.x, dy = cy - o.y, dist = Math.hypot(dx, dy) || 1, push = rnd(60, 220);
+        el.animate([{ transform: "none", opacity: 1 }, { transform: `translate3d(${dx / dist * push}px, ${dy / dist * push + rnd(350, 750)}px, ${rnd(-200, 300)}px) rotateX(${rnd(-160, 160)}deg) rotateY(${rnd(-160, 160)}deg) rotate(${rnd(-90, 90)}deg)`, opacity: 0 }],
+          { duration: rnd(800, 1100), delay: dist / maxD * 350, easing: "cubic-bezier(.4,.1,.8,.6)", fill: "both" }); };
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = P[j][i], b = P[j][i + 1], d = P[j + 1][i + 1], e = P[j + 1][i];
+        if (Math.random() < .5) { tri(a, b, d); tri(a, d, e); } else { tri(a, b, e); tri(b, d, e); } }
+      c.ov.appendChild(frag); fc.remove();
+      cracks.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" });
+      await c.wait(1500);
+    },
+    // DCU : l'écran prend feu comme du papier qui brûle de bas en haut
+    async dcu(c) {
+      const { W, H } = c, [cv, g] = c.canvas();
+      const pc = document.createElement("canvas"); pc.width = W; pc.height = H; const p = pc.getContext("2d");
+      const gr = p.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#4a1612"); gr.addColorStop(.5, "#33100d"); gr.addColorStop(1, "#1e0807"); p.fillStyle = gr; p.fillRect(0, 0, W, H);
+      for (let i = 0; i < W * H / 70; i++) { p.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${Math.random() * .18})` : `rgba(255,170,120,${Math.random() * .06})`; p.fillRect(Math.random() * W, Math.random() * H, rnd(1, 3), rnd(1, 3)); }
+      p.strokeStyle = "rgba(255,190,150,.05)"; for (let i = 0; i < 400; i++) { const x = Math.random() * W, y = Math.random() * H; p.beginPath(); p.moveTo(x, y); p.lineTo(x + rnd(-30, 30), y + rnd(-6, 6)); p.stroke(); }
+      const vg = p.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.hypot(W, H) * .6); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.55)"); p.fillStyle = vg; p.fillRect(0, 0, W, H);
+      const ph = [0, 1, 2, 3].map(() => [rnd(0, 6), rnd(0, 6)]), fq = [.006, .017, .041, .09], am = [38, 18, 8, 3];
+      const edge = (x, t, p0) => { let y = H + 50 - p0 * (H + 160); for (let i = 0; i < 4; i++) y += am[i] * Math.sin(x * fq[i] + ph[i][0] + t * (1 + i) * ph[i][1] * .3); return y; };
+      const parts = [];
+      await c.anim(3000, (pr, ms) => {
+        const t = ms / 1000, p0 = pr < .5 ? 2 * pr * pr : 1 - Math.pow(-2 * pr + 2, 2) / 2, step = 8, pts = [];
+        for (let x = 0; x <= W + step; x += step) pts.push([x, edge(x, t, p0)]);
+        g.clearRect(0, 0, W, H);
+        g.save(); g.beginPath(); g.moveTo(0, -10); g.lineTo(W, -10); for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.clip();
+        g.drawImage(pc, 0, 0, W, H);
+        const line = () => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); };
+        line(); g.strokeStyle = "rgba(8,3,2,.92)"; g.lineWidth = 60; g.stroke();
+        line(); g.strokeStyle = "rgba(40,12,4,.9)"; g.lineWidth = 22; g.stroke();
+        g.restore();
+        g.save(); line(); g.shadowColor = "#ff5a00"; g.shadowBlur = 22; g.strokeStyle = "#ff9a2e"; g.lineWidth = 5; g.stroke();
+        g.shadowBlur = 0; line(); g.strokeStyle = "#ffe08a"; g.lineWidth = 1.6; g.stroke(); g.restore();
+        if (pr < .97) for (let i = 0; i < W / 18; i++) { const x = Math.random() * W, y = edge(x, t, p0), ember = Math.random() < .18;
+          parts.push({ x, y, vx: rnd(-.4, .4), vy: ember ? rnd(-3.5, -1.5) : rnd(-2.2, -.8), life: 0, max: ember ? rnd(50, 90) : rnd(14, 26), s: ember ? rnd(1, 2.2) : rnd(4, 11), ember }); }
+        g.globalCompositeOperation = "lighter";
+        for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life++; q.x += q.vx + (q.ember ? Math.sin(q.life * .2) * .6 : 0); q.y += q.vy;
+          if (q.life > q.max) { parts.splice(i, 1); continue; } const k = 1 - q.life / q.max;
+          g.fillStyle = q.ember ? `rgba(255,${180 + 60 * k | 0},90,${k})` : `rgba(255,${90 + 110 * k | 0},20,${k * .55})`;
+          g.beginPath(); g.arc(q.x, q.y, q.ember ? q.s : q.s * k, 0, 7); g.fill(); }
+        g.globalCompositeOperation = "source-over";
+      });
+      cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+      await c.wait(300);
+    },
+    // Personnages : un tas de cartes balancées contre l'écran, puis poussées sur le côté
+    async persos(c) {
+      const { W, H } = c;
+      const imgs = Object.values(index).flat().filter(s => s.img && !s.locked && !s.id.startsWith("mods")).map(s => s.img);
+      const veil = document.createElement("div"); veil.className = "veil"; c.ov.appendChild(veil);
+      veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: "forwards" });
+      const w = Math.max(W, H) * .26, ch = w * 4 / 3, cols = Math.ceil(W / (w * .72)) + 1, rows = Math.ceil(H / (ch * .72)) + 1, spots = [];
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) spots.push([(i + .5) * W / cols + rnd(-.2, .2) * w, (j + .5) * H / rows + rnd(-.2, .2) * ch]);
+      spots.sort(() => Math.random() - .5);
+      c.ov.style.setProperty("--w", w + "px");
+      const cards = spots.map(([x, y], k) => { const el = document.createElement("div"); el.className = "pc"; el.innerHTML = `<img src="${imgs[k % imgs.length]}" alt="">`;
+        const r = rnd(-28, 28); el.dataset.x = x; el.dataset.y = y; el.dataset.r = r; c.ov.appendChild(el);
+        el.animate([{ transform: `translate3d(${x + rnd(-200, 200)}px, ${y + rnd(200, 500)}px, -2200px) rotateX(${rnd(-80, 80)}deg) rotateY(${rnd(-80, 80)}deg) rotate(${r + rnd(-200, 200)}deg)`, opacity: 0 },
+          { opacity: 1, offset: .3 }, { transform: `translate3d(${x}px, ${y}px, 40px) rotate(${r}deg) scale(1.04)`, offset: .85 }, { transform: `translate3d(${x}px, ${y}px, 0) rotate(${r}deg)`, opacity: 1 }],
+          { duration: 520, delay: k * 55, easing: "cubic-bezier(.3,.7,.4,1)", fill: "both" });
+        if (k % 4 === 3) T2(c, k * 55 + 470, () => c.ov.animate([{ transform: "translate(0,0)" }, { transform: `translate(${rnd(-7, 7)}px,${rnd(-7, 7)}px)` }, { transform: "translate(0,0)" }], { duration: 140 }));
+        return el; });
+      await c.wait(cards.length * 55 + 650);
+      const dir = Math.random() < .5 ? 1 : -1;
+      cards.forEach(el => { const x = +el.dataset.x, y = +el.dataset.y, r = +el.dataset.r, d = (dir > 0 ? x : W - x) / W * 420, base = `translate3d(${x}px, ${y}px, 0) rotate(${r}deg)`;
+        el.getAnimations().forEach(a => a.cancel()); el.style.transform = base;
+        el.animate([{ transform: base }, { transform: `translate3d(${x + dir * (W + w * 2)}px, ${y + rnd(-80, 80)}px, 0) rotate(${r + dir * rnd(20, 60)}deg)` }],
+          { duration: 650, delay: d, easing: "cubic-bezier(.5,0,.75,.4)", fill: "forwards" }); });
+      veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 200, fill: "forwards" });
+      await c.wait(1300);
+    },
+    // Mods : l'écran se casse en blocs Minecraft
+    async mods(c) {
+      const { W, H, o } = c, [cv, g] = c.canvas(); g.imageSmoothingEnabled = false;
+      const tex = (fn) => { const t = document.createElement("canvas"); t.width = t.height = 16; const x = t.getContext("2d"); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { x.fillStyle = fn(i, j); x.fillRect(i, j, 1, 1); } return t; };
+      const sh = (r, gg, b, v) => { const k = 1 + rnd(-v, v); return `rgb(${r * k | 0},${gg * k | 0},${b * k | 0})`; };
+      const stone = () => tex(() => sh(125, 125, 125, .14)), dirt = () => tex(() => sh(134, 96, 67, .18));
+      const grass = () => tex((i, j) => j < 3 + (i * 7 % 3 === 0 ? 1 : 0) ? sh(93, 156, 58, .15) : sh(134, 96, 67, .18));
+      const cobble = () => tex((i, j) => ((i + j * 3) % 5 === 0 || (i * j) % 7 === 1) ? sh(80, 80, 80, .1) : sh(140, 140, 140, .15));
+      const ore = col => tex((i, j) => { const cx = [4, 11, 6, 12], cy = [4, 6, 11, 12]; for (let k = 0; k < 4; k++) if (Math.abs(i - cx[k]) + Math.abs(j - cy[k]) < 2) return sh(col[0], col[1], col[2], .12); return sh(125, 125, 125, .14); });
+      const ores = [[93, 236, 245], [252, 238, 75], [230, 30, 30], [40, 200, 90], [40, 40, 40]];
+      const crackOrder = []; { let pts = [[8, 8]]; const seen = new Set(["8,8"]); while (crackOrder.length < 70 && pts.length) { const k = Math.floor(Math.random() * pts.length), [x, y] = pts[k]; crackOrder.push([x, y]);
+        const d = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]][Math.floor(Math.random() * 6)], nx = x + d[0], ny = y + d[1];
+        if (nx >= 0 && nx < 16 && ny >= 0 && ny < 16 && !seen.has(nx + "," + ny)) { seen.add(nx + "," + ny); pts.push([nx, ny]); } if (Math.random() < .3) pts.splice(k, 1); } }
+      const stages = Array.from({ length: 10 }, (_, s) => { const t = document.createElement("canvas"); t.width = t.height = 16; const x = t.getContext("2d"); x.fillStyle = "rgba(0,0,0,.62)";
+        crackOrder.slice(0, Math.ceil(crackOrder.length * (s + 1) / 10)).forEach(([i, j]) => x.fillRect(i, j, 1, 1)); return t; });
+      const B = Math.round(Math.max(44, Math.min(W, H) / 8)), cols = Math.ceil(W / B), rows = Math.ceil(H / B), maxD = Math.hypot(W, H), blocks = [];
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const t = j === 0 ? grass() : j < 3 ? dirt() : Math.random() < .1 ? ore(ores[Math.floor(Math.random() * ores.length)]) : Math.random() < .2 ? cobble() : stone();
+        const x = i * B, y = j * B, d = Math.hypot(x + B / 2 - o.x, y + B / 2 - o.y);
+        blocks.push({ x, y, t, s: d / maxD * 1100 + rnd(0, 600), dead: false }); }
+      const parts = [], BR = 380;
+      await c.anim(2700, (pr, ms) => {
+        g.clearRect(0, 0, W, H);
+        blocks.forEach(b => { if (b.dead) return; const e = ms - b.s;
+          if (e > BR) { b.dead = true; const tc = b.t.getContext("2d");
+            for (let k = 0; k < 7; k++) { const px = Math.floor(Math.random() * 16), py = Math.floor(Math.random() * 16), d = tc.getImageData(px, py, 1, 1).data;
+              parts.push({ x: b.x + px / 16 * B, y: b.y + py / 16 * B, vx: rnd(-2.5, 2.5), vy: rnd(-5, -1.5), c: `rgb(${d[0]},${d[1]},${d[2]})`, l: 0 }); } return; }
+          g.drawImage(b.t, b.x, b.y, B, B);
+          g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(b.x, b.y + B - 3, B, 3); g.fillRect(b.x + B - 3, b.y, 3, B);
+          if (e > 0) { g.drawImage(stages[Math.min(9, Math.floor(e / BR * 10))], b.x, b.y, B, B); g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = 2; g.strokeRect(b.x + 1, b.y + 1, B - 2, B - 2); } });
+        const ps = Math.max(4, B / 8);
+        for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.l++; q.vy += .35; q.x += q.vx; q.y += q.vy; if (q.l > 45) { parts.splice(i, 1); continue; } g.fillStyle = q.c; g.fillRect(q.x, q.y, ps, ps); }
+      });
+    },
+    // Rixia : des lumières se posent et effacent des zones magiques, en noir et blanc, cadenas et chaînes au centre
+    async rixia(c) {
+      const { W, H } = c;
+      document.body.classList.add("fx-bw");
+      const [cv, g] = c.canvas();
+      const vc = document.createElement("canvas"); vc.width = W; vc.height = H; const v = vc.getContext("2d");
+      const gr = v.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2); gr.addColorStop(0, "#2c2c2c"); gr.addColorStop(1, "#0b0b0b"); v.fillStyle = gr; v.fillRect(0, 0, W, H);
+      v.strokeStyle = "rgba(255,255,255,.07)"; for (let k = 0; k < 14; k++) { const x = Math.random() * W, y = Math.random() * H, r = rnd(40, 140); v.lineWidth = 1.2;
+        v.beginPath(); v.arc(x, y, r, 0, 7); v.stroke(); v.beginPath(); v.arc(x, y, r * .8, 0, 7); v.stroke();
+        for (let s = 0; s < 6; s++) { const a = s / 6 * Math.PI * 2; v.beginPath(); v.moveTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); v.lineTo(x + Math.cos(a + 2.094) * r * .8, y + Math.sin(a + 2.094) * r * .8); v.stroke(); } }
+      for (let i = 0; i < W * H / 300; i++) { v.fillStyle = `rgba(255,255,255,${Math.random() * .08})`; v.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+      // zones : une grille de points d'arrivée
+      const cx = Math.max(2, Math.round(W / 320)), cy = Math.max(2, Math.round(H / 320)), zr = Math.hypot(W / cx, H / cy) * .78, zones = [];
+      for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) zones.push({ tx: (i + .5) * W / cx + rnd(-.15, .15) * W / cx, ty: (j + .5) * H / cy + rnd(-.15, .15) * H / cy, sx: Math.random() * W, sy: Math.random() * H,
+        bx: Math.random() * W, by: Math.random() * H, land: rnd(900, 1700), r: 0 });
+      zones.sort((a, b) => a.land - b.land);
+      // cadenas et chaînes (noir et blanc) au centre pendant toute l'animation
+      const L = Math.min(W, H) * .32; let s = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="bwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#a8a8a8"/><stop offset="1" stop-color="#4a4a4a"/></linearGradient></defs><g style="filter:drop-shadow(0 0 8px rgba(255,255,255,.6))">`;
+      [[-1, -1], [1, -1]].forEach(([dx, dy]) => { const x1 = W / 2 + dx * L, y1 = H / 2 + dy * L, x2 = W / 2 - dx * L, y2 = H / 2 - dy * L, a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = Math.round(2 * L * 1.414 / 28);
+        for (let i = 0; i <= m; i++) { const f = i / m; s += `<g transform="translate(${(x1 + (x2 - x1) * f).toFixed(1)} ${(y1 + (y2 - y1) * f).toFixed(1)}) rotate(${a.toFixed(1)})">` + (i % 2 ? `<rect x="-18" y="-3" width="36" height="6" rx="3" fill="url(#bwg)"/>` : `<ellipse rx="18" ry="9.5" fill="none" stroke="url(#bwg)" stroke-width="5"/>`) + `</g>`; } });
+      s += `<g transform="translate(${W / 2} ${H / 2})"><path d="M-20 -12 V-28 A20 20 0 0 1 20 -28 V-12" fill="none" stroke="url(#bwg)" stroke-width="8"/><rect x="-32" y="-14" width="64" height="50" rx="9" fill="url(#bwg)" stroke="#222" stroke-width="2"/><circle cy="6" r="6" fill="#111"/><rect x="-2.5" y="8" width="5" height="14" rx="2" fill="#111"/></g></g></svg>`;
+      c.ov.insertAdjacentHTML("beforeend", s);
+      const lock = c.ov.querySelector("svg");
+      lock.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1)" }], { duration: 400, easing: "cubic-bezier(.3,1.5,.5,1)", fill: "both" });
+      lock.style.transformOrigin = "50% 50%";
+      const bez = (a, b, cc, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * cc, GROW = 950;
+      await c.anim(3000, (pr, ms) => {
+        g.clearRect(0, 0, W, H); g.drawImage(vc, 0, 0);
+        g.globalCompositeOperation = "destination-out";
+        zones.forEach(z => { const e = ms - z.land; if (e <= 0) return; const k = Math.min(1, e / GROW); z.r = zr * (1 - Math.pow(1 - k, 3)) + (ms > 2500 ? (ms - 2500) * 3 : 0);
+          const rg = g.createRadialGradient(z.tx, z.ty, z.r * .7, z.tx, z.ty, z.r + 1); rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.beginPath(); g.arc(z.tx, z.ty, z.r + 1, 0, 7); g.fill(); });
+        g.globalCompositeOperation = "lighter";
+        zones.forEach((z, zi) => { const e = ms - z.land;
+          if (e < 0) { const t = Math.min(1, ms / z.land), x = bez(z.sx, z.bx, z.tx, t), y = bez(z.sy, z.by, z.ty, t), a = Math.min(1, ms / 300), rr = 14 + Math.sin(ms / 90 + zi) * 3;
+            const og = g.createRadialGradient(x, y, 0, x, y, rr * 3); og.addColorStop(0, `rgba(255,255,255,${a})`); og.addColorStop(.25, `rgba(230,230,230,${a * .6})`); og.addColorStop(1, "rgba(255,255,255,0)");
+            g.fillStyle = og; g.beginPath(); g.arc(x, y, rr * 3, 0, 7); g.fill(); return; }
+          if (e < GROW + 300) { const al = 1 - e / (GROW + 300), r = z.r; g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = 2;
+            g.beginPath(); g.arc(z.tx, z.ty, r, 0, 7); g.stroke(); g.beginPath(); g.arc(z.tx, z.ty, r * .85, 0, 7); g.stroke();
+            for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + ms / 600; g.beginPath(); g.moveTo(z.tx + Math.cos(a) * r * .85, z.ty + Math.sin(a) * r * .85); g.lineTo(z.tx + Math.cos(a) * r, z.ty + Math.sin(a) * r); g.stroke(); }
+            const fl = Math.max(0, 1 - e / 250), fg = g.createRadialGradient(z.tx, z.ty, 0, z.tx, z.ty, 80); fg.addColorStop(0, `rgba(255,255,255,${fl})`); fg.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = fg; g.beginPath(); g.arc(z.tx, z.ty, 80, 0, 7); g.fill(); } });
+        g.globalCompositeOperation = "source-over";
+      });
+      lock.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(1.15)" }], { duration: 450, fill: "forwards" });
+      document.body.classList.remove("fx-bw");
+      await c.wait(450);
+    }
+  };
+  function T2(c, ms, f) { c.T.push(setTimeout(() => { if (!c.over) f(); }, ms)); }
+  function uniFx(u) {
+    if (!UFX[u] || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+    ["unifx", "cardfx"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+    const W = innerWidth, H = innerHeight;
+    const o = lastPt && performance.now() - lastPt.t < 2500 ? { x: lastPt.x, y: lastPt.y } : { x: W / 2, y: H / 2 };
+    const ov = document.createElement("div"); ov.id = "unifx"; document.body.appendChild(ov);
+    const c = { ov, W, H, o, T: [], over: false, raf: 0 };
+    c.wait = ms => new Promise(r => c.T.push(setTimeout(r, ms)));
+    c.canvas = () => { const cv = document.createElement("canvas"), d = Math.min(devicePixelRatio || 1, 1.5); cv.width = W * d; cv.height = H * d; ov.appendChild(cv); const g = cv.getContext("2d"); g.scale(d, d); return [cv, g]; };
+    c.anim = (dur, draw) => new Promise(res => { const t0 = performance.now(); const f = () => { if (c.over) return; const ms = performance.now() - t0, p = Math.min(1, ms / dur); draw(p, ms); if (p < 1) c.raf = requestAnimationFrame(f); else res(); }; f(); });
+    const close = () => { if (c.over) return; c.over = true; c.T.forEach(clearTimeout); cancelAnimationFrame(c.raf); ov.remove(); document.body.classList.remove("fx-bw"); };
+    ov.addEventListener("click", close);
+    UFX[u](c).then(close, e => { console.warn(e); close(); });
+  }
+
   function route() {
     document.body.classList.remove("toc-open");
     tocBtn.setAttribute("aria-expanded", "false");
@@ -940,9 +1163,11 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
       const u = h.split("-")[0], s = index[u] && index[u].find(x => x.id === h);
       if (s && s.img) cardFx(s.img, !!s.locked);
     }
+    const prevU = lastU; lastU = h ? h.split("-")[0] : "accueil";
+    if (!firstRoute && DATA[h] && prevU !== h) uniFx(h);
     firstRoute = false;
   }
-  let firstRoute = true;
+  let firstRoute = true, lastU = "";
 
   /* Téléchargements : passent par la capacité « downloads » du site (le navigateur demande confirmation) */
   async function getDownloads() {
