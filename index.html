@@ -315,6 +315,12 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 #unifx .ring { position: absolute; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 30px 8px rgba(190,235,255,.9), inset 0 0 30px 6px rgba(190,235,255,.8); pointer-events: none; }
 body > *:not(#unifx):not(#intro):not(#cardfx) { transition: filter .8s; }
 body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
+
+/* Chaînes sur l'accueil (avant-première piochée pendant l'intro) */
+#homechains { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+#homechains svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 6px rgba(170,110,255,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.8)); }
+#homechains .hc { animation: hcsway 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hcsway { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 </style>
 </head>
 <body data-u="home">
@@ -400,6 +406,10 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
   }
   function playIntro() {
     const pics = ["shadow","lya","fubuki","bloom","ocillia","anna","darcie","lygus","ombres","rin","elio","himeko","leviathans","mavuika","cyrene","archelino","evanescia","nanook","cipher","yaoguang"];
+    const LOCKED = ["amphoreus","agonie","phanes","terminus"], all = pics.concat(LOCKED);
+    let forceLock = false, raf2 = 0;
+    const onKey = e => { if (e.code === "Space" || e.key === " ") { e.preventDefault(); forceLock = true; } };
+    addEventListener("keydown", onKey);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
     const ov = document.createElement("div");
     ov.id = "intro";
@@ -409,7 +419,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
     let finished = false, released = false, started = false, raf = 0, renderer = null, done;
     const prom = new Promise(r => done = r);
     const release = () => { if (!released) { released = true; done(); } };
-    const cleanup = () => { cancelAnimationFrame(raf); T.forEach(clearTimeout); try { renderer && renderer.dispose(); } catch (e) {} ov.remove(); };
+    const cleanup = () => { removeEventListener("keydown", onKey); cancelAnimationFrame(raf); cancelAnimationFrame(raf2); T.forEach(clearTimeout); try { renderer && renderer.dispose(); } catch (e) {} ov.remove(); };
     const end = () => { if (finished) return; finished = true; cleanup(); release(); };
     ov.addEventListener("click", end);
     T.push(setTimeout(() => { if (!started) end(); }, 8000));
@@ -457,7 +467,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
 
       // textures des cartes
       const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-      const [backImg, ...faceImgs] = await Promise.all([loadImg("data:image/svg+xml," + encodeURIComponent(cardBackSVG())), ...pics.map(p => loadImg(`img/${p}.webp`))]);
+      const [backImg, ...faceImgs] = await Promise.all([loadImg("data:image/svg+xml," + encodeURIComponent(cardBackSVG())), ...all.map(p => loadImg(`img/${p}.webp`))]);
       if (finished) return;
       const canvasTex = draw => { const c = document.createElement("canvas"); c.width = 300; c.height = 420; const g = c.getContext("2d");
         g.beginPath(); g.roundRect ? g.roundRect(0, 0, 300, 420, 22) : g.rect(0, 0, 300, 420); g.clip(); draw(g);
@@ -468,7 +478,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       const cardGeo = new THREE.BoxGeometry(1, 1.4, 0.008);
       const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Zv = new THREE.Vector3(0, 0, 1), qa = new THREE.Quaternion();
       const LAY = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);
-      const cards = pics.map((p, i) => {
+      const cards = all.map((p, i) => {
         const im = faceImgs[i];
         const tex = canvasTex(g => { g.fillStyle = "#f4f0ff"; g.fillRect(0, 0, 300, 420); g.save(); g.beginPath(); g.roundRect ? g.roundRect(7, 7, 286, 406, 16) : g.rect(7, 7, 286, 406); g.clip();
           g.fillStyle = "#111"; g.fillRect(7, 7, 286, 406);
@@ -644,7 +654,9 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       order.forEach((ci, k) => go(C(ci), { flip: C(ci).q.flip + Math.PI }, 440, { delay: 150 + k * 46, bump: { y: .54 } }));
       await wait(150 + 46 * n + 450);
       // 6. une carte tirée au hasard
-      const j = Math.floor(Math.random() * n), pc = C(order[j]), px = x0 + j * step;
+      let j = Math.floor(Math.random() * n);
+      if (forceLock) { const ks = order.map((ci, k) => [ci, k]).filter(([ci]) => ci >= pics.length); j = ks[Math.floor(Math.random() * ks.length)][1]; }
+      const pc = C(order[j]), px = x0 + j * step, isLocked = order[j] >= pics.length;
       go(R, { x: px, y: .25, z: 0, rz: 0, curl: .6 }, 700, { bump: { y: .5 } });
       go(cam, { az: .15, el: .8, r: 4.6, tx: px * .6 }, 1100);
       await wait(760);
@@ -660,11 +672,40 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       tw(950, t => { pc.m.position.lerpVectors(p0, new THREE.Vector3(0, 0, -D1), t); qt.slerpQuaternions(q0, I, t); qt.multiply(qs.setFromAxisAngle(Y, Math.PI * 2 * t)); pc.m.quaternion.copy(qt); });
       go(R, { x: R.q.x + 1.5, y: -2.5, z: 2, curl: .2 }, 900, { ease: E.in });
       await wait(1150);
+      if (isLocked) {
+        // avant-première : la carte brûle, puis des chaînes emprisonnent l'écran
+        const W2 = innerWidth, H2 = innerHeight, ch2 = H2 * .5, cw2 = ch2 / 1.4, bx = (W2 - cw2) / 2, by = (H2 - ch2) / 2;
+        const bc = document.createElement("canvas"), dpr = Math.min(devicePixelRatio || 1, 1.5); bc.width = W2 * dpr; bc.height = H2 * dpr;
+        bc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; ov.insertBefore(bc, ov.querySelector(".skip"));
+        const g = bc.getContext("2d"); g.scale(dpr, dpr);
+        const cimg = pc.m.material[4].map.image; pc.m.visible = false;
+        const ph = [0, 1, 2].map(() => Math.random() * 6), parts = [];
+        const edge = (x, t, p0) => by + ch2 + 25 - p0 * (ch2 + 70) + 14 * Math.sin(x * .03 + ph[0] + t * 1.3) + 7 * Math.sin(x * .07 + ph[1] + t * 2.1) + 3 * Math.sin(x * .17 + ph[2] + t * 3);
+        await new Promise(res => { const t0 = performance.now(); const f = () => { if (finished) return; const ms = performance.now() - t0, pr = Math.min(1, ms / 2300), t = ms / 1000, p0 = pr * pr * (3 - 2 * pr);
+          g.clearRect(0, 0, W2, H2); const pts = []; for (let x = bx - 4; x <= bx + cw2 + 8; x += 6) pts.push([Math.min(x, bx + cw2 + 4), edge(x, t, p0)]);
+          const line = () => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); };
+          g.save(); g.beginPath(); g.moveTo(bx - 4, by - 60); g.lineTo(bx + cw2 + 4, by - 60); for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.clip();
+          g.drawImage(cimg, bx, by, cw2, ch2); line(); g.strokeStyle = "rgba(8,3,2,.92)"; g.lineWidth = 34; g.stroke(); line(); g.strokeStyle = "rgba(45,14,4,.9)"; g.lineWidth = 12; g.stroke(); g.restore();
+          if (pr < 1) { g.save(); g.beginPath(); g.rect(bx - 6, by - 6, cw2 + 12, ch2 + 60); g.clip(); line(); g.shadowColor = "#ff5a00"; g.shadowBlur = 18; g.strokeStyle = "#ff9a2e"; g.lineWidth = 4; g.stroke(); g.shadowBlur = 0; line(); g.strokeStyle = "#ffe08a"; g.lineWidth = 1.4; g.stroke(); g.restore(); }
+          if (pr < .98) for (let i = 0; i < 6; i++) { const x = bx + Math.random() * cw2, y = edge(x, t, p0), em = Math.random() < .25;
+            parts.push({ x, y, vx: (Math.random() - .5) * .8, vy: em ? -1.5 - Math.random() * 2 : -.8 - Math.random() * 1.4, l: 0, m: em ? 50 + Math.random() * 40 : 14 + Math.random() * 12, s: em ? 1 + Math.random() * 1.2 : 4 + Math.random() * 7, em }); }
+          g.globalCompositeOperation = "lighter";
+          for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.l++; q.x += q.vx + (q.em ? Math.sin(q.l * .2) * .5 : 0); q.y += q.vy; if (q.l > q.m) { parts.splice(i, 1); continue; } const k = 1 - q.l / q.m;
+            g.fillStyle = q.em ? `rgba(255,${180 + 60 * k | 0},90,${k})` : `rgba(255,${90 + 110 * k | 0},20,${k * .55})`; g.beginPath(); g.arc(q.x, q.y, q.em ? q.s : q.s * k, 0, 7); g.fill(); }
+          g.globalCompositeOperation = "source-over";
+          if (pr < 1 || parts.length) raf2 = requestAnimationFrame(f); else res(); }; f(); });
+        if (finished) return;
+        ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: "forwards" });
+        await wait(450);
+        finished = true; cleanup(); release();
+        setTimeout(homeChains, 350);
+        return;
+      }
       // 7. lancée vers l'écran en tournoyant
       tw(900, t => { pc.m.position.set(0, 0, -(D1 + (D2 - D1) * t)); pc.m.quaternion.setFromAxisAngle(Zv, Math.PI * 4 * t).multiply(qs.setFromAxisAngle(Y, Math.PI * 2 * t)); }, 0, E.in);
       await wait(900);
       // 8. la carte est coupée en deux
-      const src = `img/${pics[cards.indexOf(pc)]}.webp`;
+      const src = `img/${all[cards.indexOf(pc)]}.webp`;
       const t = 35 + Math.random() * 30, b = 100 - t;
       ov.insertAdjacentHTML("beforeend",
         `<div class="half a" style="background-image:url('${src}');clip-path:polygon(0 0,100% 0,100% ${t}%,0 ${b}%)"></div>` +
@@ -1196,8 +1237,34 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
     UFX[u](c).then(close, e => { console.warn(e); close(); });
   }
 
+  /* Chaînes qui emprisonnent l'accueil quand l'intro a pioché une avant-première */
+  function homeChains() {
+    const old = document.getElementById("homechains"); if (old) old.remove();
+    const h0 = decodeURIComponent(location.hash.slice(1)); if (h0 && h0 !== "accueil") return;
+    const W = innerWidth, H = innerHeight, el = document.createElement("div"); el.id = "homechains";
+    const lines = [[-60, -60, W + 60, H + 60], [W + 60, -60, -60, H + 60], [-60, H * .28, W + 60, H * .2], [-60, H * .74, W + 60, H * .82], [W * .22, -60, W * .17, H + 60], [W * .8, -60, W * .85, H + 60]];
+    let s = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="hcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f0ff"/><stop offset=".5" stop-color="#9a96b0"/><stop offset="1" stop-color="#4b4760"/></linearGradient>`
+      + `<linearGradient id="hlk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#b07a1c"/></linearGradient></defs>`;
+    lines.forEach(([x1, y1, x2, y2], li) => { const len = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = Math.ceil(len / 30);
+      s += `<g class="hc" style="animation-delay:${-li * .7}s">`;
+      for (let i = 0; i <= m; i++) { const f = i / m, x = x1 + (x2 - x1) * f, y = y1 + (y2 - y1) * f;
+        s += `<g class="lk" data-d="${li * 140 + i * 7}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})">` + (i % 2
+          ? `<rect x="-19" y="-3.2" width="38" height="6.4" rx="3.2" fill="url(#hcg)" stroke="#2a2638" stroke-width="1"/>`
+          : `<ellipse rx="19" ry="10" fill="none" stroke="url(#hcg)" stroke-width="5.5"/>`) + `</g>`; }
+      s += `</g>`; });
+    s += `<g class="padlock" transform="translate(${W / 2} ${H / 2})"><path d="M-22 -14 V-30 A22 22 0 0 1 22 -30 V-14" fill="none" stroke="url(#hcg)" stroke-width="9"/>`
+      + `<rect x="-36" y="-16" width="72" height="56" rx="10" fill="url(#hlk)" stroke="#5a3a08" stroke-width="2"/><circle cy="6" r="7" fill="#3a2205"/><rect x="-3" y="8" width="6" height="16" rx="2" fill="#3a2205"/></g></svg>`;
+    el.innerHTML = s;
+    document.body.appendChild(el);
+    el.querySelectorAll(".lk").forEach(g => g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: +g.dataset.d, fill: "both" }));
+    const pl = el.querySelector(".padlock"), base = pl.getAttribute("transform");
+    pl.animate([{ transform: `${base} scale(0)`, opacity: 0 }, { transform: `${base} scale(1.3)`, opacity: 1, offset: .7 }, { transform: `${base} scale(1)`, opacity: 1 }], { duration: 450, delay: 900, fill: "both", easing: "ease-out" });
+    setTimeout(() => el.isConnected && el.animate([{ transform: "translate(0,0)" }, { transform: "translate(-8px,5px)" }, { transform: "translate(7px,-5px)" }, { transform: "translate(0,0)" }], { duration: 300 }), 1300);
+  }
   function route() {
     document.body.classList.remove("toc-open");
+    { const hc = document.getElementById("homechains"), h1 = decodeURIComponent(location.hash.slice(1));
+      if (hc && h1 && h1 !== "accueil") { hc.id = ""; hc.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(1.08)" }], { duration: 400, fill: "forwards" }).onfinish = () => hc.remove(); } }
     tocBtn.setAttribute("aria-expanded", "false");
     const h = decodeURIComponent(location.hash.slice(1));
     if (!h || h === "accueil") renderHome();
