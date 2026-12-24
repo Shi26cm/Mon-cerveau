@@ -321,6 +321,19 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
 #homechains svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 6px rgba(170,110,255,.7)) drop-shadow(0 4px 6px rgba(0,0,0,.8)); }
 #homechains .hc { animation: hcsway 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes hcsway { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+
+/* Bouton du son et écran d'entrée */
+#sndbtn { position: fixed; right: 14px; bottom: 14px; z-index: 70; width: 42px; height: 42px; border-radius: 50%; background: rgba(20,16,32,.78);
+  border: 1px solid rgba(255,255,255,.22); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#gate { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 50%, #24123f 0%, #07050d 75%); }
+#gate .gbox { text-align: center; padding: 24px; }
+#gate .gk { font-family: var(--ui); letter-spacing: .2em; text-transform: uppercase; font-size: 13px; color: rgba(255,255,255,.6); margin: 0 0 8px; }
+#gate .gt { font-size: clamp(34px, 8vw, 64px); margin: 0 0 28px; color: #fff; line-height: 1.05; text-shadow: 0 0 30px rgba(170,120,255,.6); }
+#gate .gt small { display: block; font-size: .38em; letter-spacing: .12em; color: rgba(255,255,255,.65); margin-top: 6px; }
+#gate .gbtns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+#gate button { font-family: var(--ui); letter-spacing: .1em; text-transform: uppercase; font-size: 14px; padding: 13px 22px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #fff; }
+#gate button[data-s="1"] { background: linear-gradient(135deg, #7a4dff, #d44bd0); border-color: transparent; box-shadow: 0 8px 30px -8px rgba(200,90,255,.8); }
 </style>
 </head>
 <body data-u="home">
@@ -404,7 +417,95 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       + `<g filter="url(#f)" fill="#ff3d3d" opacity=".8">${corners}</g>`
       + `<g filter="url(#f)"><circle cx="150" cy="200" r="54" fill="none" stroke="#ff3d3d" stroke-opacity=".55" stroke-width="2"/><polygon points="${star(150, 200, 42, 14, 8)}" fill="#ff2b2b" stroke="#ffb199" stroke-width="1.5"/><circle cx="150" cy="200" r="6" fill="#fff4ee"><animate attributeName="r" values="5;8;5" dur="2.2s" repeatCount="indefinite"/></circle></g></svg>`;
   }
+  /* ===== Sons : tout est synthétisé en direct (Web Audio), aucun fichier ===== */
+  const SFX = (() => {
+    let ctx = null, master = null, noiseBuf = null, on = true, amb = null, chainT = 0, chainNodes = null;
+    try { on = localStorage.getItem("mc-sound") !== "off"; } catch (e) {}
+    const ensure = () => {
+      if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+        ctx = new AC(); const comp = ctx.createDynamicsCompressor(); master = ctx.createGain(); master.gain.value = .9; master.connect(comp); comp.connect(ctx.destination);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      if (ctx.state === "suspended") ctx.resume(); return true; };
+    const ok = () => on && ensure();
+    const at = d => ctx.currentTime + Math.max(0, d);
+    const R = (a, b) => a + Math.random() * (b - a);
+    const env = (g, t, a, p, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, p), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+    const nz = (t, o = {}) => { const { dur = .05, type = "bandpass", f = 3000, f2 = 0, q = 1, gain = .3, a = .002 } = o;
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + a + dur); fl.Q.value = q;
+      const g = ctx.createGain(); env(g, t, a, gain, dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 1.4); s.stop(t + a + dur + .05); };
+    const tone = (t, o = {}) => { const { f = 440, f2 = 0, type = "sine", dur = .3, gain = .2, a = .004 } = o;
+      const s = ctx.createOscillator(); s.type = type; s.frequency.setValueAtTime(f, t); if (f2) s.frequency.exponentialRampToValueAtTime(f2, t + a + dur);
+      const g = ctx.createGain(); env(g, t, a, gain, dur); s.connect(g); g.connect(master); s.start(t); s.stop(t + a + dur + .05); };
+    const clink = (t, k = 1) => { const b = R(1400, 3600); [[1, .5], [2.76, .3], [5.4, .16], [8.93, .08]].forEach(([m, gg]) => tone(t, { f: b * m, dur: R(.08, .3) / Math.sqrt(m), gain: gg * .22 * k, a: .001 }));
+      nz(t, { dur: .012, type: "highpass", f: 5000, gain: .15 * k }); };
+    const fadeOut = (g, nodes, s) => { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + s); nodes.forEach(x => x.stop(t + s + .1)); };
+    const api = {
+      get on() { return on; },
+      enable(v) { on = !!v; try { localStorage.setItem("mc-sound", on ? "on" : "off"); } catch (e) {} if (on) ensure(); else { api.ambience(false); api.chainLoop(false); } },
+      unlock() { if (on) ensure(); },
+      // une carte qui claque / glisse
+      card(d = 0, k = 1) { if (!ok()) return; const t = at(d); nz(t, { dur: R(.02, .045), f: R(1800, 4200), q: .8, gain: .2 * k }); nz(t, { dur: .035, type: "lowpass", f: 500, gain: .1 * k }); },
+      riffle(d, n, sp, k = 1) { if (!ok()) return; for (let i = 0; i < n; i++) api.card(d + i * sp * R(.75, 1.25), k * R(.55, 1)); },
+      slide(d, dur, k = 1) { if (!ok()) return; nz(at(d), { dur, f: 1500, f2: 3400, q: .5, gain: .09 * k, a: Math.min(.15, dur * .3) }); },
+      whoosh(d, dur = .6, k = 1, up = true) { if (!ok()) return; nz(at(d), { dur: dur * .4, f: up ? 250 : 2600, f2: up ? 3200 : 220, q: 1.2, gain: .32 * k, a: dur * .6 }); },
+      thud(d = 0, k = 1) { if (!ok()) return; const t = at(d); tone(t, { f: 130, f2: 40, dur: .35, gain: .55 * k }); nz(t, { dur: .15, type: "lowpass", f: 600, gain: .35 * k }); },
+      slap(d = 0) { if (!ok()) return; const t = at(d); nz(t, { dur: .06, f: R(900, 1600), q: .7, gain: .35 }); tone(t, { f: 160, f2: 60, dur: .12, gain: .25 }); },
+      // la coupe : lame + fond grave et mystérieux
+      slash(d = 0) { if (!ok()) return; const t = at(d); nz(t, { dur: .18, type: "highpass", f: 2500, f2: 9000, gain: .45, a: .01 }); [2637, 3951, 5274].forEach((f, i) => tone(t + .01, { f, dur: 1.1 - i * .25, gain: .09 / (i + 1), type: "triangle" })); },
+      cutBg(d = 0, k = 1) { if (!ok()) return; const t = at(d); tone(t, { f: 75, f2: 26, dur: 1.8, gain: .75 * k }); nz(t, { dur: 1.6, type: "lowpass", f: 260, gain: .4 * k, a: .02 });
+        [220, 261.6, 329.6, 493.9].forEach((f, i) => tone(t + .05, { f, dur: 2.2, gain: .05 * k, a: .35 + i * .05 })); nz(t + .1, { dur: 1.3, type: "highpass", f: 6500, gain: .06 * k, a: .5 }); },
+      // chaînes
+      chains(d = 0, dur = 1.6, k = 1) { if (!ok()) return; const t = at(d), m = Math.round(dur * 30); for (let i = 0; i < m; i++) { const u = Math.pow(Math.random(), 1.6); clink(t + u * dur, k * (1 - u * .6) * R(.5, 1)); }
+        nz(t, { dur, f: 800, q: 2.5, gain: .07 * k, a: .05 }); },
+      chainLoop(v) { if (v && !ok()) return; if (!ctx) return;
+        if (v && !chainNodes) { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.06, ctx.currentTime + 1.2); g.connect(master);
+          const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.frequency.value = 41.2; o2.frequency.value = 61.9; o2.type = "triangle"; o1.connect(g); o2.connect(g); o1.start(); o2.start();
+          chainNodes = { g, o: [o1, o2] };
+          const tick = () => { if (!chainNodes) return; const n = 1 + Math.floor(Math.random() * 4), t = ctx.currentTime + .05; for (let i = 0; i < n; i++) clink(t + i * R(.05, .14), R(.25, .55)); chainT = setTimeout(tick, R(700, 2000)); };
+          chainT = setTimeout(tick, 400); }
+        if (!v && chainNodes) { clearTimeout(chainT); const { g, o } = chainNodes; chainNodes = null; fadeOut(g, o, .8); } },
+      // fond d'ambiance de la cinématique
+      ambience(v) { if (v && !ok()) return; if (!ctx) return;
+        if (v && !amb) { const t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.14, t + 2.5); g.connect(master);
+          const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; lp.Q.value = 3; lp.connect(g);
+          const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = 260; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+          const os = [55, 82.4, 110.3, 164.8].map((f, i) => { const o = ctx.createOscillator(); o.type = i % 2 ? "sawtooth" : "triangle"; o.frequency.value = f; o.detune.value = R(-9, 9); const og = ctx.createGain(); og.gain.value = i ? .22 : .35; o.connect(og); og.connect(lp); o.start(); return o; });
+          const ns = ctx.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true; const nf = ctx.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.value = 400; nf.Q.value = .7; const ng = ctx.createGain(); ng.gain.value = .12; ns.connect(nf); nf.connect(ng); ng.connect(g); ns.start();
+          amb = { g, nodes: [lfo, ns, ...os] };
+          const sp = () => { if (!amb) return; tone(ctx.currentTime + .02, { f: [1046.5, 1174.7, 1318.5, 1568, 1760][Math.floor(Math.random() * 5)] * (Math.random() < .3 ? 2 : 1), dur: 1.6, gain: .025, a: .02 }); amb.st = setTimeout(sp, R(600, 1600)); };
+          amb.st = setTimeout(sp, 900); }
+        if (!v && amb) { clearTimeout(amb.st); const { g, nodes } = amb; amb = null; fadeOut(g, nodes, 1.5); } },
+      chime(d, f) { if (!ok()) return; const t = at(d); [[1, .07], [2.01, .03], [3.02, .015]].forEach(([m, gg]) => tone(t, { f: f * m, dur: 1.4, gain: gg, a: .005 })); },
+      fire(d, dur, k = 1) { if (!ok()) return; const t = at(d); nz(t, { dur: dur * .7, type: "lowpass", f: 500, f2: 900, gain: .3 * k, a: dur * .3 }); nz(t, { dur: dur * .6, f: 1200, q: .6, gain: .06 * k, a: dur * .4 });
+        for (let i = 0; i < dur * 28; i++) nz(t + Math.random() * dur, { dur: R(.004, .02), f: R(1200, 5000), q: 1.5, gain: R(.06, .3) * k }); },
+      ice(d, dur) { if (!ok()) return; const t = at(d); nz(t, { dur: dur * .5, type: "highpass", f: 3500, f2: 7000, gain: .07, a: dur * .5 }); for (let i = 0; i < dur * 30; i++) nz(t + Math.random() * dur, { dur: .008, f: R(4000, 9000), q: 3, gain: R(.04, .14) }); },
+      crack(d = 0) { if (!ok()) return; const t = at(d); for (let i = 0; i < 9; i++) nz(t + i * R(.015, .035), { dur: .02, f: R(2000, 6000), q: 2, gain: .3 }); tone(t, { f: 90, f2: 50, dur: .2, gain: .25 }); },
+      tinks(d, dur, n) { if (!ok()) return; const t = at(d); for (let i = 0; i < n; i++) { const tt = t + Math.random() * dur; tone(tt, { f: R(2500, 6500), dur: R(.06, .2), gain: .06 }); nz(tt, { dur: .01, type: "highpass", f: 6000, gain: .08 }); } },
+      shatter(d) { if (!ok()) return; const t = at(d); api.thud(d, 1); nz(t, { dur: .7, type: "highpass", f: 2500, gain: .35, a: .005 });
+        for (let i = 0; i < 45; i++) tone(t + Math.pow(Math.random(), 2) * .7, { f: R(2200, 7500), dur: R(.05, .25), gain: R(.03, .08) });
+        for (let i = 0; i < 8; i++) api.chime(d + .2 + i * R(.08, .16), R(1200, 2400)); },
+      dig(d, dur) { if (!ok()) return; const t = at(d); for (let i = 0; i < dur / .21; i++) nz(t + i * .21, { dur: .05, type: "lowpass", f: R(700, 1100), gain: .22 }); },
+      pop(d = 0) { if (!ok()) return; const t = at(d); nz(t, { dur: .06, f: R(400, 900), q: 1, gain: .3 }); tone(t, { f: R(250, 380), f2: 120, dur: .08, gain: .12, type: "square" }); }
+    };
+    return api;
+  })();
+  const updSnd = () => { const b = document.getElementById("sndbtn"); if (b) { b.textContent = SFX.on ? "🔊" : "🔇"; b.setAttribute("aria-label", SFX.on ? "Couper le son" : "Activer le son"); } };
+  { const b = document.createElement("button"); b.id = "sndbtn"; b.type = "button"; b.addEventListener("click", () => { SFX.enable(!SFX.on); updSnd(); }); document.body.appendChild(b); updSnd(); }
+  addEventListener("pointerdown", () => SFX.unlock(), true);
+  addEventListener("keydown", () => SFX.unlock(), true);
+
+  /* Écran d'entrée : il faut un geste pour avoir le droit de jouer du son */
   function playIntro() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+    return new Promise(res => {
+      const g = document.createElement("div"); g.id = "gate";
+      g.innerHTML = `<div class="gbox"><p class="gk">Bienvenue dans</p><p class="gt">Mon cerveau<small>(un gros bordel)</small></p><div class="gbtns"><button type="button" data-s="1">🔊 Entrer avec le son</button><button type="button" data-s="0">🔇 Sans le son</button></div></div>`;
+      document.body.appendChild(g);
+      g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); SFX.enable(b.dataset.s === "1"); updSnd();
+        g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }).onfinish = () => g.remove(); res(); });
+    }).then(playIntro3D);
+  }
+  function playIntro3D() {
     const pics = ["shadow","lya","fubuki","bloom","ocillia","anna","darcie","lygus","ombres","rin","elio","himeko","leviathans","mavuika","cyrene","archelino","evanescia","nanook","cipher","yaoguang"];
     const LOCKED = ["amphoreus","agonie","phanes","terminus"], all = pics.concat(LOCKED);
     let forceLock = false, raf2 = 0;
@@ -419,7 +520,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
     let finished = false, released = false, started = false, raf = 0, renderer = null, done;
     const prom = new Promise(r => done = r);
     const release = () => { if (!released) { released = true; done(); } };
-    const cleanup = () => { removeEventListener("keydown", onKey); cancelAnimationFrame(raf); cancelAnimationFrame(raf2); T.forEach(clearTimeout); try { renderer && renderer.dispose(); } catch (e) {} ov.remove(); };
+    const cleanup = () => { SFX.ambience(false); removeEventListener("keydown", onKey); cancelAnimationFrame(raf); cancelAnimationFrame(raf2); T.forEach(clearTimeout); try { renderer && renderer.dispose(); } catch (e) {} ov.remove(); };
     const end = () => { if (finished) return; finished = true; cleanup(); release(); };
     ov.addEventListener("click", end);
     T.push(setTimeout(() => { if (!started) end(); }, 8000));
@@ -561,6 +662,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
           c.q.flip = f0 + Math.PI; c.q.y = ym - h; c.q.x = cx;
           tw(700, t => { const th = Math.PI * t; c.p.x = cx + h * Math.sin(th); c.p.y = ym + h * Math.cos(th) + .5 * Math.sin(th); c.p.flip = f0 + th; }); });
         order.reverse();
+        SFX.whoosh(0, .55, .45); SFX.card(.64, 1.5);
         go(L, { rz: L.q.rz }, 700, { bump: { rz: -.5, y: .35 } });
         await wait(760);
       };
@@ -570,16 +672,19 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
         B.forEach((ci, k) => go(C(ci), { x: dx, y: cy(k, .3), flip: f - .35, yaw: 0 }, 520, { bump: { y: .55 } }));
         go(L, { x: -dx, y: .3, rz: -.35, curl: .8 }, 560); go(R, { x: dx, y: .3, z: 0, ry: 0, rz: .35, curl: .8 }, 520);
         go(cam, { az: .42, el: .55, r: 4.3 }, 1400);
+        SFX.slide(0, .5, .8); SFX.card(.5, 1.2);
         await wait(640);
         const seq = []; let i = 0, j = 0;
         while (i < A.length || j < B.length) { const fa = j >= B.length || (i < A.length && Math.random() < .5), m = Math.random() < .35 ? 2 : 1;
           for (let q = 0; q < m; q++) { if (fa && i < A.length) seq.push(A[i++]); else if (!fa && j < B.length) seq.push(B[j++]); } }
         const d = 42;
+        SFX.riffle(.2, n, d / 1000, 1.1);
         seq.forEach((ci, k) => go(C(ci), { x: (Math.random() - .5) * .04, y: cy(k), flip: f, yaw: (Math.random() - .5) * .08 }, 300, { delay: k * d, ease: E.in }));
         go(L, { x: -.62 }, n * d); go(R, { x: .62 }, n * d);
         await wait(n * d + 320);
         order = seq;
         order.forEach((ci, k) => go(C(ci), { x: 0, yaw: 0 }, 460, { delay: (n - 1 - k) * 11, bump: { y: .3, flip: k % 2 ? .25 : -.25 } }));
+        SFX.riffle(0, n, .011, .9); SFX.card(.08 + n * .011, 1.6);
         go(L, { x: 0, y: 0, rz: 0, curl: 1 }, 500); go(R, Rrest, 600, { delay: 150 });
         await wait(460 + 11 * n + 120);
       };
@@ -591,6 +696,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
         await wait(700);
         const seq = order.slice().reverse(), d = 34, sx = Math.random() < .5 ? -1 : 1;
         seq.forEach((ci, k) => go(C(ci), { x: 0, y: cy(k, -.25), z: .55, tilt: 0, yaw: (Math.random() - .5) * .1 }, 520, { delay: k * d, ease: E.lin, bump: { z: .9, x: .55 * sx, flip: (Math.random() - .5) * .8 } }));
+        SFX.riffle(.25, n, d / 1000, 1); SFX.slide(0, n * d / 1000 + .3, .5);
         go(L, { curl: .9 }, n * d + 300);
         await wait(n * d + 560);
         order = seq;
@@ -613,22 +719,27 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       };
       started = true;
       frame();
+      SFX.ambience(true);
 
       // 1. arrivée : les mains surgissent, les cartes tombent en tournoyant dans la paume
       go(L, { x: 0, y: 0, z: 0, ry: 0, curl: 1, thumb: 1 }, 1300, { ease: E.out });
       go(R, Rrest, 1400, { delay: 150, ease: E.out });
       go(cam, { az: 0, el: .72, r: 5.2, ty: .3 }, 2000);
       order.forEach((ci, k) => go(C(ci), { x: 0, y: cy(k), z: 0, yaw: 0, flip: Math.PI, tilt: 0 }, 900, { delay: 300 + k * 45, ease: E.out }));
+      order.forEach((ci, k) => SFX.card((300 + k * 45 + 620) / 1000, .8));
       await wait(300 + 45 * n + 900);
       // 2. éventail, vague qui révèle les personnages, on referme et on retourne
       const dd = .62;
       order.forEach((ci, k) => { const a = -1.05 + 2.1 * k / (n - 1); go(C(ci), { x: -dd * Math.sin(a), z: .62 - dd * Math.cos(a), yaw: a }, 850, { delay: k * 14 }); });
+      SFX.slide(0, .85, 1.2); SFX.riffle(.05, n, .03, .55);
       go(cam, { az: .28, el: 1.0, r: 4.7 }, 1300); go(R, { x: 1.6, y: .1, z: -.2, ry: -.6, curl: .2 }, 900);
       await wait(1000);
       order.forEach((ci, k) => go(C(ci), { flip: C(ci).q.flip + Math.PI }, 480, { delay: k * 38, bump: { y: .3 } }));
+      SFX.riffle(.2, n, .038, .8);
       go(cam, { az: -.22 }, 1400);
       await wait(480 + 38 * n + 350);
       order.forEach((ci, k) => go(C(ci), { x: 0, z: 0, yaw: 0 }, 600, { delay: (n - 1 - k) * 10 }));
+      SFX.slide(0, .6); SFX.riffle(.1, 8, .03, .5);
       go(R, Rrest, 700);
       go(cam, { az: 0, el: .72, r: 5.2 }, 900);
       await wait(700);
@@ -648,10 +759,12 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       const TS = 1150;
       order.forEach((ci, k) => go(C(ci), { x: x0 + k * step, y: .066 + k * .004 }, TS * k / (n - 1), { ease: E.lin }));
       go(R, { x: x0 + (n - 1) * step }, TS, { ease: E.lin });
+      SFX.slide(0, TS / 1000, 1.3); SFX.riffle(0, n, TS / 1000 / n, .45);
       await wait(TS + 250);
       // 5. retournement en domino
       go(R, { x: x0 + (n - 1) * step + .5, y: 1.1, z: -.6, curl: .3 }, 600);
       order.forEach((ci, k) => go(C(ci), { flip: C(ci).q.flip + Math.PI }, 440, { delay: 150 + k * 46, bump: { y: .54 } }));
+      SFX.riffle(.35, n, .046, .9);
       await wait(150 + 46 * n + 450);
       // 6. une carte tirée au hasard
       let j = Math.floor(Math.random() * n);
@@ -662,6 +775,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       await wait(760);
       go(R, { y: .95, curl: 1 }, 500, { ease: E.out });
       go(pc, { y: 1.02, tilt: .35 }, 500, { ease: E.out });
+      SFX.slide(0, .35, 1.2); SFX.whoosh(.3, 1.2, .5, false);
       order.forEach((ci, k) => { if (k !== j) { const c = C(ci); go(c, { y: -4.5, x: c.q.x * 1.4, flip: c.q.flip + (Math.random() - .5) * 8, yaw: (Math.random() - .5) * 4 }, 1300, { delay: 200 + Math.abs(k - j) * 30, ease: E.in }); } });
       go(L, { y: -4 }, 900, { ease: E.in });
       await wait(600);
@@ -671,6 +785,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       const p0 = pc.m.position.clone(), q0 = pc.m.quaternion.clone(), I = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion();
       tw(950, t => { pc.m.position.lerpVectors(p0, new THREE.Vector3(0, 0, -D1), t); qt.slerpQuaternions(q0, I, t); qt.multiply(qs.setFromAxisAngle(Y, Math.PI * 2 * t)); pc.m.quaternion.copy(qt); });
       go(R, { x: R.q.x + 1.5, y: -2.5, z: 2, curl: .2 }, 900, { ease: E.in });
+      SFX.whoosh(0, .9, .6); SFX.chime(.55, 880); SFX.chime(.68, 1318.5);
       await wait(1150);
       if (isLocked) {
         // avant-première : la carte brûle, puis des chaînes emprisonnent l'écran
@@ -680,6 +795,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
         const g = bc.getContext("2d"); g.scale(dpr, dpr);
         const cimg = pc.m.material[4].map.image; pc.m.visible = false;
         const ph = [0, 1, 2].map(() => Math.random() * 6), parts = [];
+        SFX.ambience(false); SFX.fire(0, 2.4, .9);
         const edge = (x, t, p0) => by + ch2 + 25 - p0 * (ch2 + 70) + 14 * Math.sin(x * .03 + ph[0] + t * 1.3) + 7 * Math.sin(x * .07 + ph[1] + t * 2.1) + 3 * Math.sin(x * .17 + ph[2] + t * 3);
         await new Promise(res => { const t0 = performance.now(); const f = () => { if (finished) return; const ms = performance.now() - t0, pr = Math.min(1, ms / 2300), t = ms / 1000, p0 = pr * pr * (3 - 2 * pr);
           g.clearRect(0, 0, W2, H2); const pts = []; for (let x = bx - 4; x <= bx + cw2 + 8; x += 6) pts.push([Math.min(x, bx + cw2 + 4), edge(x, t, p0)]);
@@ -702,9 +818,11 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
         return;
       }
       // 7. lancée vers l'écran en tournoyant
+      SFX.whoosh(0, .9, 1.1);
       tw(900, t => { pc.m.position.set(0, 0, -(D1 + (D2 - D1) * t)); pc.m.quaternion.setFromAxisAngle(Zv, Math.PI * 4 * t).multiply(qs.setFromAxisAngle(Y, Math.PI * 2 * t)); }, 0, E.in);
       await wait(900);
       // 8. la carte est coupée en deux
+      SFX.ambience(false); SFX.slash(); SFX.cutBg();
       const src = `img/${all[cards.indexOf(pc)]}.webp`;
       const t = 35 + Math.random() * 30, b = 100 - t;
       ov.insertAdjacentHTML("beforeend",
@@ -915,6 +1033,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
     const close = () => { if (over) return; over = true; T.forEach(clearTimeout); ov.remove(); };
     ov.addEventListener("click", close);
     const card = ov.querySelector(".card"), veil = ov.querySelector(".veil");
+    SFX.whoosh(0, .5, .5); SFX.card(.45, 1.3); SFX.whoosh(.8, .8, 1);
     (async () => {
       // la carte jaillit en se retournant, puis file vers l'écran en tournoyant
       card.animate([
@@ -925,6 +1044,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       ], { duration: 1600, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" });
       await wait(1600);
       // la coupe
+      SFX.slash(); SFX.cutBg(0, locked ? .6 : 1);
       const t = 35 + Math.random() * 30, b = 100 - t;
       ov.insertAdjacentHTML("beforeend",
         `<div class="half a" style="background-image:url('${img}');clip-path:polygon(0 0,100% 0,100% ${t}%,0 ${b}%)"></div>` +
@@ -951,6 +1071,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       A.animate([{ transform: `translate(-3%, -9%) rotate(${ra}deg)`, filter: "none" }, { transform: "none", filter: "brightness(.55) saturate(.6)" }], slam);
       B.animate([{ transform: `translate(3%, 9%) rotate(${rb}deg)`, filter: "none" }, { transform: "none", filter: "brightness(.55) saturate(.6)" }], slam);
       await wait(220);
+      SFX.thud(0, 1.3); SFX.chains(.05, 1.6, 1);
       ov.animate([{ transform: "translate(0,0)" }, { transform: "translate(-9px,5px)" }, { transform: "translate(8px,-6px)" }, { transform: "translate(-5px,3px)" }, { transform: "translate(0,0)" }], { duration: 300 });
       // chaînes en croix + cadenas
       const lines = [[-60, -60, W + 60, H + 60], [W + 60, -60, -60, H + 60]];
@@ -986,6 +1107,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
     // Fybilis : le gel se répand depuis l'icône, puis se brise
     async fybilis(c) {
       const ld = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+      SFX.ice(0, 1.1);
       const fyImgs = Promise.all((index.fybilis || []).filter(x => x.img && !x.locked).map(x => ld(x.img)));
       const { W, H, o } = c, R = Math.hypot(Math.max(o.x, W - o.x), Math.max(o.y, H - o.y));
       const fc = document.createElement("canvas"); fc.width = W; fc.height = H; const g = fc.getContext("2d");
@@ -1009,6 +1131,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
         { duration: 1000, easing: "cubic-bezier(.5,0,.4,1)", fill: "forwards" });
       await c.wait(1150); ring.remove();
       // fissures depuis le point d'impact
+      SFX.crack();
       let svg = `<svg viewBox="0 0 ${W} ${H}"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #bfefff)">`;
       for (let i = 0; i < 11; i++) { let a = i / 11 * Math.PI * 2 + rnd(-.2, .2), x = o.x, y = o.y, pts = `${x},${y}`;
         while (x > -50 && x < W + 50 && y > -50 && y < H + 50) { const l = rnd(30, 70); a += rnd(-.35, .35); x += Math.cos(a) * l; y += Math.sin(a) * l; pts += ` ${x.toFixed(0)},${y.toFixed(0)}`; }
@@ -1051,6 +1174,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       const [cv2, g2] = c.canvas(); fc.remove();
       cracks.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 900, fill: "forwards" });
       const snow = [];
+      SFX.tinks(0, .9, 16); SFX.shatter(1.15);
       const spawn = (x, y, n, ux, uy, power) => { for (let k = 0; k < n; k++) { const a = Math.atan2(uy, ux) + rnd(-1.3, 1.3), v = rnd(.3, 1) * power;
         snow.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - rnd(0, 120), r: rnd(0, 6), vr: rnd(-4, 4), s: rnd(8, 22), f: flakes[k % 3], life: 0, max: rnd(1.1, 1.8) }); } };
       let last = 0;
@@ -1081,6 +1205,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
     },
     // DCU : l'écran prend feu comme du papier qui brûle de bas en haut
     async dcu(c) {
+      SFX.fire(0, 3, 1);
       const { W, H } = c, [cv, g] = c.canvas();
       const pc = document.createElement("canvas"); pc.width = W; pc.height = H; const p = pc.getContext("2d");
       const gr = p.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#4a1612"); gr.addColorStop(.5, "#33100d"); gr.addColorStop(1, "#1e0807"); p.fillStyle = gr; p.fillRect(0, 0, W, H);
@@ -1123,6 +1248,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       const w = Math.max(W, H) * .26, ch = w * 4 / 3, cols = Math.ceil(W / (w * .72)) + 1, rows = Math.ceil(H / (ch * .72)) + 1, spots = [];
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) spots.push([(i + .5) * W / cols + rnd(-.2, .2) * w, (j + .5) * H / rows + rnd(-.2, .2) * ch]);
       spots.sort(() => Math.random() - .5);
+      spots.forEach((_, k) => SFX.slap((k * 55 + 470) / 1000));
       c.ov.style.setProperty("--w", w + "px");
       const cards = spots.map(([x, y], k) => { const el = document.createElement("div"); el.className = "pc"; el.innerHTML = `<img src="${imgs[k % imgs.length]}" alt="">`;
         const r = rnd(-28, 28); el.dataset.x = x; el.dataset.y = y; el.dataset.r = r; c.ov.appendChild(el);
@@ -1133,6 +1259,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
         return el; });
       await c.wait(cards.length * 55 + 650);
       const dir = Math.random() < .5 ? 1 : -1;
+      SFX.whoosh(0, .7, 1); SFX.riffle(0, 16, .025, .7);
       cards.forEach(el => { const x = +el.dataset.x, y = +el.dataset.y, r = +el.dataset.r, d = (dir > 0 ? x : W - x) / W * 420, base = `translate3d(${x}px, ${y}px, 0) rotate(${r}deg)`;
         el.getAnimations().forEach(a => a.cancel()); el.style.transform = base;
         el.animate([{ transform: base }, { transform: `translate3d(${x + dir * (W + w * 2)}px, ${y + rnd(-80, 80)}px, 0) rotate(${r + dir * rnd(20, 60)}deg)` }],
@@ -1160,11 +1287,12 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
         const t = j === 0 ? grass() : j < 3 ? dirt() : Math.random() < .1 ? ore(ores[Math.floor(Math.random() * ores.length)]) : Math.random() < .2 ? cobble() : stone();
         const x = i * B, y = j * B, d = Math.hypot(x + B / 2 - o.x, y + B / 2 - o.y);
         blocks.push({ x, y, t, s: d / maxD * 1100 + rnd(0, 600), dead: false }); }
-      const parts = [], BR = 380;
+      const parts = [], BR = 380; let lastPop = -99;
+      SFX.dig(0, 2.4);
       await c.anim(2700, (pr, ms) => {
         g.clearRect(0, 0, W, H);
         blocks.forEach(b => { if (b.dead) return; const e = ms - b.s;
-          if (e > BR) { b.dead = true; const tc = b.t.getContext("2d");
+          if (e > BR) { b.dead = true; if (ms - lastPop > 45) { lastPop = ms; SFX.pop(); } const tc = b.t.getContext("2d");
             for (let k = 0; k < 7; k++) { const px = Math.floor(Math.random() * 16), py = Math.floor(Math.random() * 16), d = tc.getImageData(px, py, 1, 1).data;
               parts.push({ x: b.x + px / 16 * B, y: b.y + py / 16 * B, vx: rnd(-2.5, 2.5), vy: rnd(-5, -1.5), c: `rgb(${d[0]},${d[1]},${d[2]})`, l: 0 }); } return; }
           g.drawImage(b.t, b.x, b.y, B, B);
@@ -1190,6 +1318,8 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) zones.push({ tx: (i + .5) * W / cx + rnd(-.15, .15) * W / cx, ty: (j + .5) * H / cy + rnd(-.15, .15) * H / cy, sx: Math.random() * W, sy: Math.random() * H,
         bx: Math.random() * W, by: Math.random() * H, land: rnd(900, 1700), r: 0 });
       zones.sort((a, b) => a.land - b.land);
+      SFX.chainLoop(true); SFX.chains(0, 1.2, .8);
+      zones.forEach((z, i) => SFX.chime(z.land / 1000, [523.3, 587.3, 659.3, 784, 880, 1046.5][i % 6]));
       // cadenas et chaînes (noir et blanc) au centre pendant toute l'animation
       const L = Math.min(W, H) * .32; let s = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="bwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#a8a8a8"/><stop offset="1" stop-color="#4a4a4a"/></linearGradient></defs><g style="filter:drop-shadow(0 0 8px rgba(255,255,255,.6))">`;
       [[-1, -1], [1, -1]].forEach(([dx, dy]) => { const x1 = W / 2 + dx * L, y1 = H / 2 + dy * L, x2 = W / 2 - dx * L, y2 = H / 2 - dy * L, a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = Math.round(2 * L * 1.414 / 28);
@@ -1256,6 +1386,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       + `<rect x="-36" y="-16" width="72" height="56" rx="10" fill="url(#hlk)" stroke="#5a3a08" stroke-width="2"/><circle cy="6" r="7" fill="#3a2205"/><rect x="-3" y="8" width="6" height="16" rx="2" fill="#3a2205"/></g></svg>`;
     el.innerHTML = s;
     document.body.appendChild(el);
+    SFX.chains(0, 1.8, 1); SFX.thud(1.3, 1.2); SFX.chainLoop(true);
     el.querySelectorAll(".lk").forEach(g => g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: +g.dataset.d, fill: "both" }));
     const pl = el.querySelector(".padlock"), base = pl.getAttribute("transform");
     pl.animate([{ transform: `${base} scale(0)`, opacity: 0 }, { transform: `${base} scale(1.3)`, opacity: 1, offset: .7 }, { transform: `${base} scale(1)`, opacity: 1 }], { duration: 450, delay: 900, fill: "both", easing: "ease-out" });
@@ -1280,6 +1411,7 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       const u = h.split("-")[0], s = index[u] && index[u].find(x => x.id === h);
       if (s && s.img) cardFx(s.img, !!s.locked);
     }
+    { const u0 = h.split("-")[0], s0 = index[u0] && index[u0].find(x => x.id === h); SFX.chainLoop(h === "rixia" || !!(s0 && s0.locked)); }
     const prevU = lastU; lastU = h ? h.split("-")[0] : "accueil";
     if (!firstRoute && DATA[h] && prevU !== h) uniFx(h);
     firstRoute = false;
