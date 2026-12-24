@@ -944,6 +944,8 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
   const UFX = {
     // Fybilis : le gel se répand depuis l'icône, puis se brise
     async fybilis(c) {
+      const ld = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+      const fyImgs = Promise.all((index.fybilis || []).filter(x => x.img && !x.locked).map(x => ld(x.img)));
       const { W, H, o } = c, R = Math.hypot(Math.max(o.x, W - o.x), Math.max(o.y, H - o.y));
       const fc = document.createElement("canvas"); fc.width = W; fc.height = H; const g = fc.getContext("2d");
       const gr = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, R);
@@ -974,25 +976,66 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
       const cracks = c.ov.querySelector("svg");
       cracks.querySelectorAll("polyline").forEach(p => p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" }));
       await c.wait(300);
-      // éclats : chaque morceau est pré-dessiné une fois, puis animé sur un seul canvas
-      const cols = Math.max(5, Math.round(W / 130)), rows = Math.max(4, Math.round(H / 130)), P = [], shards = [], maxD = Math.hypot(W, H);
+      // sous la glace : un collage des personnages de Fybilis, teinté de givre
+      const imgs = (await fyImgs).filter(Boolean);
+      const col = document.createElement("canvas"); col.width = W; col.height = H; const cg = col.getContext("2d");
+      cg.fillStyle = "#0b1a2e"; cg.fillRect(0, 0, W, H);
+      if (imgs.length) { const tw = Math.max(W, H) / 3.1, th = tw * 4 / 3; let k = 0;
+        for (let y = -th * .3; y < H + th * .3; y += th * .78) for (let x = -tw * .3 + (Math.round(y) % 2 ? tw * .4 : 0); x < W + tw * .3; x += tw * .82) {
+          const im = imgs[k++ % imgs.length]; cg.save(); cg.translate(x + tw / 2, y + th / 2); cg.rotate(rnd(-.14, .14));
+          cg.beginPath(); cg.roundRect ? cg.roundRect(-tw / 2, -th / 2, tw, th, 14) : cg.rect(-tw / 2, -th / 2, tw, th); cg.save(); cg.clip();
+          const sc = Math.max(tw / im.width, th / im.height); cg.drawImage(im, -im.width * sc / 2, -th / 2 - (im.height * sc - th) * .15, im.width * sc, im.height * sc);
+          cg.restore(); cg.strokeStyle = "rgba(220,245,255,.9)"; cg.lineWidth = 4; cg.stroke(); cg.restore(); } }
+      cg.globalCompositeOperation = "multiply"; cg.fillStyle = "rgba(160,210,255,.55)"; cg.fillRect(0, 0, W, H);
+      cg.globalCompositeOperation = "screen"; cg.fillStyle = "rgba(40,90,160,.25)"; cg.fillRect(0, 0, W, H);
+      cg.globalCompositeOperation = "source-over";
+      // flocons
+      const flakes = [0, 1, 2].map(v => { const f = document.createElement("canvas"); f.width = f.height = 40; const x = f.getContext("2d"); x.translate(20, 20);
+        x.strokeStyle = "#fff"; x.lineWidth = v === 2 ? 2.2 : 1.6; x.lineCap = "round"; x.shadowColor = "#bfefff"; x.shadowBlur = 6;
+        for (let k = 0; k < 6; k++) { x.save(); x.rotate(k * Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -14);
+          x.moveTo(0, -6 - v); x.lineTo(-4, -10 - v); x.moveTo(0, -6 - v); x.lineTo(4, -10 - v); if (v !== 1) { x.moveTo(0, -11); x.lineTo(-3, -14); x.moveTo(0, -11); x.lineTo(3, -14); } x.stroke(); x.restore(); }
+        return f; });
+      // découpe en petits morceaux : chacun a sa glace et son morceau de collage
+      const cols = Math.max(6, Math.round(W / 85)), rows = Math.max(6, Math.round(H / 85)), P = [], T3 = [], maxD = Math.hypot(W, H);
       for (let j = 0; j <= rows; j++) { P[j] = []; for (let i = 0; i <= cols; i++) P[j][i] = [i === 0 || i === cols ? i / cols * W : (i + rnd(-.35, .35)) / cols * W, j === 0 || j === rows ? j / rows * H : (j + rnd(-.35, .35)) / rows * H]; }
-      const tri = (...pts) => {
-        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.floor(Math.min(...xs)), y0 = Math.floor(Math.min(...ys)), w = Math.ceil(Math.max(...xs)) - x0 + 1, h = Math.ceil(Math.max(...ys)) - y0 + 1;
-        const sc = document.createElement("canvas"); sc.width = w; sc.height = h; const sg = sc.getContext("2d");
+      const cut = (src, x0, y0, w, h, pts, edge) => { const sc = document.createElement("canvas"); sc.width = w; sc.height = h; const sg = sc.getContext("2d");
         sg.beginPath(); pts.forEach(([x, y], i) => i ? sg.lineTo(x - x0, y - y0) : sg.moveTo(x - x0, y - y0)); sg.closePath(); sg.save(); sg.clip();
-        sg.drawImage(fc, x0, y0, w, h, 0, 0, w, h); sg.restore(); sg.strokeStyle = "rgba(255,255,255,.85)"; sg.lineWidth = 1.5; sg.stroke();
-        const cx = (xs[0] + xs[1] + xs[2]) / 3, cy = (ys[0] + ys[1] + ys[2]) / 3, dx = cx - o.x, dy = cy - o.y, dist = Math.hypot(dx, dy) || 1, push = rnd(60, 240);
-        shards.push({ sc, x0, y0, cx, cy, vx: dx / dist * push, fall: rnd(400, 800), rot: rnd(-2, 2), spin: rnd(2, 6), d: dist / maxD * 350, dur: rnd(800, 1100) }); };
+        sg.drawImage(src, x0, y0, w, h, 0, 0, w, h); sg.restore(); sg.strokeStyle = edge; sg.lineWidth = 1.4; sg.stroke(); return sc; };
+      const tri = (...pts) => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.floor(Math.min(...xs)), y0 = Math.floor(Math.min(...ys)), w = Math.ceil(Math.max(...xs)) - x0 + 1, h = Math.ceil(Math.max(...ys)) - y0 + 1;
+        const cx = (xs[0] + xs[1] + xs[2]) / 3, cy = (ys[0] + ys[1] + ys[2]) / 3, dx = cx - o.x, dy = cy - o.y, dist = Math.hypot(dx, dy) || 1;
+        T3.push({ ice: cut(fc, x0, y0, w, h, pts, "rgba(255,255,255,.85)"), art: cut(col, x0, y0, w, h, pts, "rgba(200,240,255,.35)"), x0, y0, cx, cy, ux: dx / dist, uy: dy / dist, dist,
+          chip: Math.random() < .38 ? rnd(0, 850) : -1, boom: 1150 + dist / maxD * 260 + rnd(0, 80), sp: rnd(-6, 6), v: rnd(500, 1100), area: w * h, burst: false }); };
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = P[j][i], b = P[j][i + 1], d = P[j + 1][i + 1], e = P[j + 1][i];
         if (Math.random() < .5) { tri(a, b, d); tri(a, d, e); } else { tri(a, b, e); tri(b, d, e); } }
       const [cv2, g2] = c.canvas(); fc.remove();
-      cracks.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" });
-      await c.anim(1500, (pr, ms) => {
+      cracks.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 900, fill: "forwards" });
+      const snow = [];
+      const spawn = (x, y, n, ux, uy, power) => { for (let k = 0; k < n; k++) { const a = Math.atan2(uy, ux) + rnd(-1.3, 1.3), v = rnd(.3, 1) * power;
+        snow.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - rnd(0, 120), r: rnd(0, 6), vr: rnd(-4, 4), s: rnd(8, 22), f: flakes[k % 3], life: 0, max: rnd(1.1, 1.8) }); } };
+      let last = 0;
+      await c.anim(3000, (pr, ms) => {
+        const dt = Math.min(.05, (ms - last) / 1000); last = ms;
         g2.clearRect(0, 0, W, H);
-        shards.forEach(s => { const q = Math.max(0, Math.min(1, (ms - s.d) / s.dur)); if (q >= 1) return; const e = q * q;
-          g2.save(); g2.globalAlpha = 1 - q; g2.translate(s.cx + s.vx * q, s.cy + s.fall * e); g2.rotate(s.rot * q); g2.scale(1 - .3 * q, Math.cos(q * s.spin));
-          g2.drawImage(s.sc, s.x0 - s.cx, s.y0 - s.cy); g2.restore(); });
+        // flash au moment de l'explosion
+        // morceaux
+        T3.forEach(t => {
+          const b = (ms - t.boom) / 450;
+          if (b >= 0 && !t.burst) { t.burst = true; spawn(t.cx, t.cy, Math.max(3, Math.min(9, Math.round(t.area / 2200))), t.ux, t.uy, t.v); }
+          if (b >= 1) return;
+          const draw = (img, k, extra) => { g2.save(); g2.translate(t.cx + extra.x, t.cy + extra.y); g2.rotate(extra.r); g2.scale(extra.s, extra.s * (extra.f ?? 1)); g2.globalAlpha = extra.a; g2.drawImage(img, t.x0 - t.cx, t.y0 - t.cy); g2.restore(); };
+          if (b >= 0) { const e = b, m = { x: t.ux * t.v * .35 * e, y: t.uy * t.v * .35 * e, r: t.sp * .25 * e, s: 1 - e, a: 1 - e * .6 };
+            draw(t.art, 0, m); if (t.chip < 0) draw(t.ice, 0, m); return; }
+          draw(t.art, 0, { x: 0, y: 0, r: 0, s: 1, a: 1 });
+          if (t.chip < 0 || ms < t.chip) { draw(t.ice, 0, { x: 0, y: 0, r: 0, s: 1, a: 1 }); return; }
+          const q = Math.min(1, (ms - t.chip) / 700); if (q >= 1) return;
+          if (!t.sparked) { t.sparked = true; spawn(t.cx, t.cy, 2, t.ux, t.uy, 140); }
+          draw(t.ice, 0, { x: t.ux * 40 * q, y: -30 * Math.sin(q * 3) + 420 * q * q, r: t.sp * .3 * q, s: 1 + .2 * Math.sin(q * Math.PI) - .3 * q, f: Math.cos(q * 5), a: 1 - q });
+        });
+        if (ms > 1150 && ms < 1450) { g2.fillStyle = `rgba(235,250,255,${.55 * (1 - (ms - 1150) / 300)})`; g2.fillRect(0, 0, W, H); }
+        // flocons
+        for (let i = snow.length - 1; i >= 0; i--) { const f = snow[i]; f.life += dt; if (f.life > f.max) { snow.splice(i, 1); continue; }
+          f.vx *= 1 - 2.2 * dt; f.vy = f.vy * (1 - 2.2 * dt) + 60 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt;
+          const a = Math.min(1, (f.max - f.life) * 2); g2.save(); g2.globalAlpha = a; g2.translate(f.x, f.y); g2.rotate(f.r); g2.drawImage(f.f, -f.s / 2, -f.s / 2, f.s, f.s); g2.restore(); }
       });
     },
     // DCU : l'écran prend feu comme du papier qui brûle de bas en haut
