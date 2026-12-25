@@ -395,12 +395,14 @@ body.carte-on { overflow: hidden; }
   padding: 3px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: transform .2s, background .2s, border-color .2s; }
 .clabel.big { font-size: 15px; padding: 4px 12px; } .clabel.voie { font-size: 11px; padding: 2px 7px; } .clabel.dim { opacity: .75; } .clabel.mini { font-size: 10px; pointer-events: none; }
 .clabel.lock { color: #ffd7f2; border-color: rgba(255,122,200,.55); }
+.clabel.link { color: #9fe8ff; border-color: rgba(94,231,255,.6); } .clabel.mini2 { font-size: 11px; padding: 1px 6px; }
+.clabel { transition: transform .2s, background .2s, border-color .2s, opacity .3s; }
 .clabel.hover, .clabel:hover { background: rgba(201,166,255,.28); border-color: #c9a6ff; transform: scale(1.08); }
 .clabel.sel { background: #c9a6ff; color: #140c24; border-color: #fff; box-shadow: 0 0 18px rgba(201,166,255,.8); }
 .chud { position: absolute; left: 16px; top: 14px; pointer-events: none; }
 .chud h1 { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 3vw, 34px); margin: 0; color: #fff; text-shadow: 0 0 22px rgba(201,166,255,.7); }
 .chud p { margin: 2px 0 0; font-family: var(--ui); letter-spacing: .12em; text-transform: uppercase; font-size: 12px; color: rgba(255,255,255,.6); }
-.ctools { position: absolute; left: 16px; top: 84px; display: flex; gap: 8px; z-index: 2; }
+.ctools { position: absolute; left: 16px; top: 84px; display: flex; flex-wrap: wrap; gap: 8px; z-index: 2; max-width: calc(100% - 90px); }
 .ctools button { font-family: var(--ui); letter-spacing: .1em; text-transform: uppercase; font-size: 13px; padding: 7px 12px; border-radius: 999px; cursor: pointer; color: #fff;
   background: rgba(12,10,22,.75); border: 1px solid rgba(255,255,255,.2); transition: background .2s, transform .2s; }
 .ctools button:hover { background: rgba(201,166,255,.25); transform: translateY(-1px); }
@@ -418,7 +420,7 @@ body.carte-on { overflow: hidden; }
 .cpanel h2 { font-family: var(--display); font-weight: 400; font-size: 28px; line-height: 1.15; margin: 2px 0 12px; color: #fff; }
 .cpanel h4 { font-family: var(--ui); letter-spacing: .14em; text-transform: uppercase; font-size: 13px; color: #c9a6ff; margin: 18px 0 6px; }
 .cpk { font-family: var(--ui); letter-spacing: .16em; text-transform: uppercase; font-size: 12px; color: rgba(255,255,255,.55); margin: 0; }
-.cpclose { float: right; position: sticky; top: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font-size: 15px; cursor: pointer; margin: -4px -6px 0 8px; }
+.cpclose { float: right; position: sticky; z-index: 5; top: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font-size: 15px; cursor: pointer; margin: -4px -6px 0 8px; }
 .cpanel ul, .cpanel ol { padding-left: 20px; margin: 8px 0; } .cpanel li { margin: 5px 0; } .cpanel p { margin: 8px 0; }
 .ctbl { overflow-x: auto; margin: 10px 0; }
 .ctbl table { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -434,7 +436,7 @@ body.carte-on { overflow: hidden; }
 .clistbtn { display: none; }
 .carte.no3d .clist { display: block; }
 @media (max-width: 760px) {
-  .clist { display: none; top: 118px; width: auto; right: 16px; } .carte.list-open .clist { display: block; } .clistbtn { display: inline-block; }
+  .clist { display: none; top: 150px; width: auto; right: 16px; } .carte.list-open .clist { display: block; } .clistbtn { display: inline-block; }
   .chud p { display: none; } .ctools { top: 54px; }
   .cpanel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 60%; }
   body.carte-panel #dock { display: none; }
@@ -1519,8 +1521,8 @@ body.carte-on { overflow: hidden; }
     setUniverse("carte");
     document.title = "Carte du grand tout · Mon cerveau (un gros bordel)";
     app.innerHTML = `<section class="carte"><div class="cv"></div><div class="cload">Chargement de la carte…</div>
-      <div class="chud"><h1>Carte du grand tout</h1><p>Codex de Fybilis Requiem · touche un lieu</p></div>
-      <div class="ctools"><button type="button" class="clistbtn">☰ Lieux</button><button type="button" class="chome">⟲ Vue d'ensemble</button></div>
+      <div class="chud"><h1>Carte du grand tout</h1><p>Le grand tout, rangé sous le verre · touche un lieu</p></div>
+      <div class="ctools"><button type="button" class="clistbtn">☰ Lieux</button><button type="button" data-view="sup">⬆ Anords</button><button type="button" class="chome">◇ La table</button><button type="button" data-view="inf">⬇ 16 mondes</button></div>
       <nav class="clist" aria-label="Lieux de la carte"></nav>
       <aside class="cpanel" hidden><button type="button" class="cpclose" aria-label="Fermer la fiche">✕</button><div class="cpbody"></div></aside></section>`;
     document.body.classList.add("carte-on"); carteFit(); addEventListener("resize", carteFit);
