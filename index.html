@@ -66,7 +66,8 @@ header.top {
 }
 .brand { white-space: nowrap; font-family: var(--ui); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 15px; color: var(--muted); text-decoration: none; margin-right: auto; }
 .brand b { color: var(--ink); font-weight: 600; }
-.switch { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.switch { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.switch::-webkit-scrollbar { display: none; }
 .switch a { white-space: nowrap; font-family: var(--ui); font-weight: 600; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: var(--muted); padding: 6px 14px; border-radius: 999px; }
 .switch a[aria-current="true"] { background: var(--accent); color: var(--bg); }
 .toc-btn { display: none; font-family: var(--ui); font-size: 15px; letter-spacing: .06em; text-transform: uppercase; background: none; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
@@ -266,6 +267,7 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 }
 @media (min-width: 561px) { .switch .short { display: none; } }
 @media (max-width: 420px) {
+  .switch { gap: 2px; } .switch a { padding: 6px 6px; font-size: 12px; letter-spacing: .02em; }
   body { font-size: 17px; }
   .pager { grid-template-columns: 1fr; }
   .pager .next { grid-column: 1; }
@@ -386,8 +388,8 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
 /* ===== Carte 3D du grand tout ===== */
 body[data-u="carte"] { --bg: #05040b; --surface: #120e22; --line: #2c2446; --ink: #efeaff; --muted: #a79cc8; --accent: #c9a6ff; --accent-2: #9fe8ff; --display: "Marcellus SC", "Cinzel", Georgia, serif; --body: "Spectral", Georgia, serif; }
 .world.carte { --w-bg: radial-gradient(110% 90% at 85% 0%, #3a2470 0%, #07050f 62%); --w-ink: #efeaff; --w-line: #2c2446; --w-acc: #c9a6ff; --w-font: "Marcellus SC", serif; }
-body.carte-on { overflow: hidden; }
-.carte { position: fixed; left: 0; right: 0; bottom: 0; top: 64px; z-index: 5; background: #05040b; overflow: hidden; color: #efeaff; }
+body.carte-on { overflow-x: hidden; }
+.carte { position: relative; height: calc(100dvh - var(--hh, 64px)); min-height: 420px; z-index: 5; background: #05040b; overflow: hidden; color: #efeaff; }
 .carte .cv { position: absolute; inset: 0; z-index: 0; }
 .carte .cv canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .clabels { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
@@ -1516,7 +1518,7 @@ body.carte-on { overflow: hidden; }
   }
   /* Onglet Carte : la carte 3D du grand tout (module carte.js) */
   let carteCtrl = null;
-  const carteFit = () => { const sec = app.querySelector(".carte"), hd = document.querySelector("header.top"); if (sec) sec.style.top = (hd ? hd.getBoundingClientRect().bottom : 60) + "px"; };
+  const carteFit = () => { const hd = document.querySelector("header.top"); document.documentElement.style.setProperty("--hh", (hd ? hd.offsetHeight : 64) + "px"); };
   function renderCarte() {
     setUniverse("carte");
     document.title = "Carte du grand tout · Mon cerveau (un gros bordel)";
@@ -1527,8 +1529,10 @@ body.carte-on { overflow: hidden; }
       <aside class="cpanel" hidden><button type="button" class="cpclose" aria-label="Fermer la fiche">✕</button><div class="cpbody"></div></aside></section>`;
     document.body.classList.add("carte-on"); carteFit(); addEventListener("resize", carteFit);
     const sec = app.querySelector(".carte");
-    import("./carte.js").then(m => m.initCarte(sec, { SFX })).then(ctrl => { if (app.contains(sec)) carteCtrl = ctrl; else ctrl.dispose(); })
-      .catch(e => { console.warn(e); const l = sec.querySelector(".cload"); if (l) l.textContent = "Impossible de charger la carte."; });
+    // on laisse le saut en hyperespace se jouer avant de construire la scène (sinon elle bloque l'animation)
+    const delay = (!firstRoute && lastU !== "carte" && !matchMedia("(prefers-reduced-motion: reduce)").matches) ? 1900 : 0;
+    new Promise(r => setTimeout(r, delay)).then(() => { if (!app.contains(sec)) throw 0; return import("./carte.js"); }).then(m => m.initCarte(sec, { SFX })).then(ctrl => { if (app.contains(sec)) carteCtrl = ctrl; else ctrl.dispose(); })
+      .catch(e => { if (e === 0) return; console.warn(e); const l = sec.querySelector(".cload"); if (l) l.textContent = "Impossible de charger la carte."; });
   }
   function leaveCarte() { if (carteCtrl) { try { carteCtrl.dispose(); } catch (e) {} carteCtrl = null; } document.body.classList.remove("carte-on", "carte-panel"); removeEventListener("resize", carteFit); }
 
