@@ -433,6 +433,11 @@ body.carte-on { overflow-x: hidden; }
 .csw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; }
 .cfx { font-size: 18px; border-left: 3px solid var(--vc); padding-left: 10px; }
 .cmore { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(201,166,255,.1); border: 1px solid rgba(201,166,255,.3); }
+.ct0 { margin: 6px 0; border: 1px solid rgba(255,200,90,.25); border-radius: 10px; background: rgba(255,200,90,.05); }
+.ct0 summary { cursor: pointer; padding: 8px 12px; font-family: var(--ui); letter-spacing: .06em; font-size: 14px; color: #ffe2a8; list-style: none; }
+.ct0 summary::before { content: "▸ "; display: inline-block; transition: transform .2s; } .ct0[open] summary::before { transform: rotate(90deg); }
+.ct0b { padding: 0 12px 4px; font-size: 15px; } .ct0b img { max-width: 100%; height: auto; border-radius: 8px; }
+.ct0go { display: inline-block; margin: 0 12px 10px; font-size: 13px; color: #c9a6ff; }
 .cmore .cmk { margin: 0 0 6px; font-family: var(--ui); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #c9a6ff; }
 .cmore a { display: inline-block; margin: 3px 4px 3px 0; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; text-decoration: none; font-size: 14px; transition: background .2s, transform .2s; }
 .cmore a:hover { background: rgba(201,166,255,.3); transform: translateY(-1px); }
@@ -1537,7 +1542,7 @@ body.carte-on { overflow-x: hidden; }
     const sec = app.querySelector(".carte");
     // on laisse le saut en hyperespace se jouer avant de construire la scène (sinon elle bloque l'animation)
     const delay = (!firstRoute && lastU !== "carte" && !matchMedia("(prefers-reduced-motion: reduce)").matches) ? 1900 : 0;
-    new Promise(r => setTimeout(r, delay)).then(() => { if (!app.contains(sec)) throw 0; return import("./carte.js"); }).then(m => m.initCarte(sec, { SFX })).then(ctrl => { if (app.contains(sec)) carteCtrl = ctrl; else ctrl.dispose(); })
+    new Promise(r => setTimeout(r, delay)).then(() => { if (!app.contains(sec)) throw 0; return import("./carte.js"); }).then(m => m.initCarte(sec, { SFX, DATA })).then(ctrl => { if (app.contains(sec)) carteCtrl = ctrl; else ctrl.dispose(); })
       .catch(e => { if (e === 0) return; console.warn(e); const l = sec.querySelector(".cload"); if (l) l.textContent = "Impossible de charger la carte."; });
   }
   function leaveCarte() { if (carteCtrl) { try { carteCtrl.dispose(); } catch (e) {} carteCtrl = null; } document.body.classList.remove("carte-on", "carte-panel"); removeEventListener("resize", carteFit); }

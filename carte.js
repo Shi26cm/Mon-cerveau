@@ -166,6 +166,14 @@ const MORE = {
   especes: [["persos-dragons", "Les Dragons primordiaux"], ["fybilis-t0-p29", "Civilisations et peuples"], ["fybilis-jun-licornes", "Les licornes"], ["fybilis-jun-oceanides", "Les Océanides"]],
   objets: [["fybilis-t0-p34", "Objets, Archipages et artefacts"]]
 };
+
+/* Pages du Tome 0 affichées en entier dans les fiches de la carte */
+const T0P = n => n.map(x => "fybilis-t0-p" + x);
+const T0MAP = {
+  magixia: T0P([4, 29, 35]), hell: T0P([40, 36, 5]), paradis: T0P([41, 5]), humatas: T0P([1, 2, 3, 6]),
+  magie: T0P([30, 31, 32, 33]), objets: T0P([34]), orgas: T0P([36, 37, 38]), puissance: T0P([7, 39]), planetes: T0P([25, 26, 27, 28])
+};
+ARCH.planetes = { t: "Les planètes", k: "Archives · T0", h: "<p>Les différents types de planètes du grand tout, tels que décrits dans le Tome 0.</p>" };
 const CHAPS = [["chap1", "Ch. I", "fybilis-t1-c1", "Chapitre I — Winx ou Trix ?"], ["chap2", "Ch. II", "fybilis-t1-c2", "Chapitre II — Héros un jour, héros toujours !"], ["chap3", "Ch. III", "fybilis-t1-c3", "Chapitre III — Darkside"], ["chap5", "Ch. V", "fybilis-t1-c7", "Chapitre V — Infinity Nightmare"], ["chap4", "Ch. IV", "fybilis-t1-c4", "Chapitre IV — Infinity War"]];
 CHAPS.forEach(([id, , go, t]) => { LOC[id] = { t, k: "Tome 1", go }; });
 LOC.penacony = { t: "Penacony", k: "Planète horlogère",
@@ -181,6 +189,7 @@ const CODEX_URL = "https://grandpatronluigi.github.io/carte.html";
 /* ---------- Scène ---------- */
 export async function initCarte(root, opts = {}) {
   const SFX = opts.SFX || {};
+  const T0SEC = {}; try { (opts.DATA.fybilis.groups.find(g => g.id === "fybilis-tome-0") || opts.DATA.fybilis.groups[0]).sections.forEach(x => T0SEC[x.id] = x); } catch (e) {}
   const sfx = (fn, ...a) => { try { SFX[fn] && SFX[fn](...a); } catch (e) {} };
   const panel = root.querySelector(".cpanel"), pbody = panel.querySelector(".cpbody");
   const list = root.querySelector(".clist");
@@ -195,8 +204,12 @@ export async function initCarte(root, opts = {}) {
     const d = isArch ? ARCH[id] : LOC[id]; if (!d) return;
     if (d.link) { if (flyTo) flyTo(id); openLink(d.link); return; }
     if (d.go) { sfx("whoosh", 0, .7, .6); sfx("card", .2, 1.2); location.hash = d.go; return; }
-    const more = MORE[id] ? `<div class="cmore"><p class="cmk">📖 Pour aller plus loin sur le site</p>${MORE[id].map(([h, l]) => `<a href="#${h}">${l} →</a>`).join("")}</div>` : "";
-    pbody.innerHTML = `<p class="cpk">${d.k || ""}</p><h2>${d.t}</h2>` + (d.locked ? LOCKED_HTML : more + d.h);
+    const t0 = (T0MAP[id] || []).map(pid => T0SEC[pid]).filter(Boolean);
+    const links = (MORE[id] || []).filter(([h]) => !t0.some(x => x.id === h));
+    const more = links.length ? `<div class="cmore"><p class="cmk">📖 Pour aller plus loin sur le site</p>${links.map(([h, l]) => `<a href="#${h}">${l} →</a>`).join("")}</div>` : "";
+    const t0html = t0.length ? `<h4>Tome 0 · en entier ${T0}</h4>` + t0.map(x => `<details class="ct0"><summary>${x.title}</summary><div class="ct0b">${x.html}</div><a class="ct0go" href="#${x.id}">Ouvrir la page →</a></details>`).join("") : "";
+    pbody.innerHTML = `<p class="cpk">${d.k || ""}</p><h2>${d.t}</h2>` + (d.locked ? LOCKED_HTML : more + d.h + t0html);
+    pbody.querySelectorAll("details.ct0").forEach(dt => dt.addEventListener("toggle", () => { if (dt.open) sfx("card", 0, .8); }));
     panel.hidden = false; panel.scrollTop = 0; root.classList.add("has-panel"); document.body.classList.add("carte-panel");
     panel.animate([{ opacity: 0, transform: "translateX(24px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.3,1)" });
     pbody.querySelectorAll("h4, p, li, .ctbl").forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(i, 14) * 30, fill: "both", easing: "ease-out" }));
