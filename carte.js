@@ -144,8 +144,36 @@ const LOC = {
 VOIES.forEach(v => { LOC["voie-" + v.id] = v.locked ? { t: "Voie scellée", k: "Une voie à part", locked: true }
   : { t: "Voie : " + v.n, k: v.an ? "Anord : " + v.an : "Anord inconnu", h: `<p class="cfx" style="--vc:${v.c}">${v.fx}</p>` + (v.more || "") }; });
 
+
+/* Pages du site qui en disent plus */
+const MORE = {
+  magixia: [["fybilis-t0-p35", "Magixia, cité et civilisation"], ["fybilis-t0-p4", "La création des Overlords sur Magixia"], ["fybilis-t0-p25", "Planètes magiques"], ["fybilis-t0-p29", "Civilisations et peuples"]],
+  hell: [["fybilis-t0-p40", "Les espèces de l'Enfer"], ["fybilis-t0-p39", "La hiérarchie"], ["fybilis-t0-p5", "Les guerres entre Paradis et Enfer"], ["fybilis-jun-baixiu", "Les péchés (Junsuina fikushon)"]],
+  paradis: [["fybilis-t0-p41", "Les espèces du Paradis"], ["fybilis-t0-p39", "La hiérarchie"], ["fybilis-t0-p5", "Les guerres entre Paradis et Enfer"]],
+  celestia: [["persos-ombres", "Les Ombres des principes célestes"]],
+  etheree: [["fybilis-t1-c10", "Chapitre V — partie 4"]],
+  express: [["persos-himeko", "Himeko"]],
+  voies: [["fybilis-jun-voies", "Les voies (Junsuina fikushon)"], ["fybilis-herta-emanateurs", "Les émanateurs"], ["fybilis-herta-celebres", "Les émanateurs les plus connus"]],
+  "voie-voracite": [["persos-leviathans", "Le Triple Serpent (les Léviathans)"]],
+  "voie-destruction": [["persos-nanook", "Nanook"]],
+  "voie-erudition": [["persos-lygus", "Lygus"]],
+  "voie-permanence": [["persos-dragons", "Les Dragons primordiaux"]],
+  humatas: [["fybilis-t0-p1", "Les Humatas et la création"], ["fybilis-t0-p6", "Les seize Grands et leurs Etheros"], ["fybilis-t0-p3", "La Guerre des 50 et les Fractus"]],
+  penacony: [["fybilis-t1-c4", "Chapitre IV — partie 1"], ["fybilis-t1-c5", "Chapitre IV — partie 2"], ["fybilis-t1-c6", "Chapitre IV — partie 3"]],
+  magie: [["fybilis-herta-verbale", "Magie verbale et non verbale"], ["fybilis-herta-sorcellerie", "Magie et sorcellerie"], ["fybilis-herta-incantations", "Incantations et malédictions"], ["fybilis-t0-p30", "Les énergies"]],
+  puissance: [["fybilis-t0-p7", "Les Overlords"], ["fybilis-herta-hereditaire", "Pouvoirs héréditaires"], ["fybilis-herta-divin", "Pouvoirs divins"]],
+  orgas: [["fybilis-t0-p36", "Les organisations pour la sécurité"], ["fybilis-t0-p37", "Le divertissement"], ["fybilis-t0-p38", "Les sectes et cultes"]],
+  especes: [["persos-dragons", "Les Dragons primordiaux"], ["fybilis-t0-p29", "Civilisations et peuples"], ["fybilis-jun-licornes", "Les licornes"], ["fybilis-jun-oceanides", "Les Océanides"]],
+  objets: [["fybilis-t0-p34", "Objets, Archipages et artefacts"]]
+};
+const CHAPS = [["chap1", "Ch. I", "fybilis-t1-c1", "Chapitre I — Winx ou Trix ?"], ["chap2", "Ch. II", "fybilis-t1-c2", "Chapitre II — Héros un jour, héros toujours !"], ["chap3", "Ch. III", "fybilis-t1-c3", "Chapitre III — Darkside"], ["chap5", "Ch. V", "fybilis-t1-c7", "Chapitre V — Infinity Nightmare"], ["chap4", "Ch. IV", "fybilis-t1-c4", "Chapitre IV — Infinity War"]];
+CHAPS.forEach(([id, , go, t]) => { LOC[id] = { t, k: "Tome 1", go }; });
+LOC.penacony = { t: "Penacony", k: "Planète horlogère",
+  h: "<p>Une planète couleur bronze, aux allures d'horlogerie, un peu plus loin que Magixia.</p><p>C'est là que se déroule le chapitre IV du tome 1, Infinity War.</p>" };
+
 const LEGEND = [
   ["Sous le verre : le grand tout", ["magixia", "paradis", "hell", "mort", "celestia", "prison", "etheree", "ombre", "limbes", "xianzhou", "express", "manalignes", "source"]],
+  ["Le tome 1 sur la carte", ["chap1", "chap2", "chap3", "chap5", "penacony", "chap4"]],
   ["Les strates", ["sup", "inf", "codexlink", "humatas"]]
 ];
 const CODEX_URL = "https://grandpatronluigi.github.io/carte.html";
@@ -166,7 +194,9 @@ export async function initCarte(root, opts = {}) {
   const open = (id, isArch) => {
     const d = isArch ? ARCH[id] : LOC[id]; if (!d) return;
     if (d.link) { if (flyTo) flyTo(id); openLink(d.link); return; }
-    pbody.innerHTML = `<p class="cpk">${d.k || ""}</p><h2>${d.t}</h2>` + (d.locked ? LOCKED_HTML : d.h);
+    if (d.go) { sfx("whoosh", 0, .7, .6); sfx("card", .2, 1.2); location.hash = d.go; return; }
+    const more = MORE[id] ? `<div class="cmore"><p class="cmk">📖 Pour aller plus loin sur le site</p>${MORE[id].map(([h, l]) => `<a href="#${h}">${l} →</a>`).join("")}</div>` : "";
+    pbody.innerHTML = `<p class="cpk">${d.k || ""}</p><h2>${d.t}</h2>` + (d.locked ? LOCKED_HTML : more + d.h);
     panel.hidden = false; panel.scrollTop = 0; root.classList.add("has-panel"); document.body.classList.add("carte-panel");
     panel.animate([{ opacity: 0, transform: "translateX(24px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.3,1)" });
     pbody.querySelectorAll("h4, p, li, .ctbl").forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(i, 14) * 30, fill: "both", easing: "ease-out" }));
@@ -296,7 +326,19 @@ export async function initCarte(root, opts = {}) {
     const moons = []; for (let i = 0; i < 13; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(R(.25, .6), 20, 14), std(new THREE.Color().setHSL(R(.55, .95), .35, R(.55, .8)), { roughness: .8 }));
       const o = new THREE.Group(); o.rotation.set(R(-.5, .5), R(0, 6.28), R(-.3, .3)); m.position.x = 9.5 + i * .65; o.add(m); G.add(o); moons.push([o, R(.08, .3) * (i % 2 ? 1 : -1)]); }
     anims.push((t, dt) => { planet.rotation.y += dt * .05; clouds.rotation.y += dt * .075; pm.emissiveIntensity = .6 + .15 * Math.sin(t * 1.7); moons.forEach(([o, s]) => o.rotation.y += dt * s); });
-    place("magixia", G, MAG, 36, 7, "Magixia", "big"); }
+    place("magixia", G, MAG, 36, 7, "Magixia", "big");
+    // épingles des chapitres I, II, III et V, posées sur la planète (elles tournent avec elle)
+    const pinPos = { chap1: [.6, .35], chap2: [2.2, -.15], chap3: [3.8, .5], chap5: [5.3, -.4] };
+    CHAPS.filter(c => c[0] !== "chap4").forEach(([id, short]) => { const [lon, lat] = pinPos[id], dir = V(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+      const pin = new THREE.Group(); pin.position.copy(dir.clone().multiplyScalar(6.02)); pin.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.1, 6), neon(0xffd27a, 1.6)); stem.position.y = .55; pin.add(stem);
+      const head = new THREE.Mesh(new THREE.OctahedronGeometry(.22), neon(0xffe7a8, 2.2)); head.position.y = 1.2; pin.add(head); addSprite(pin, 0xffd27a, 1.6, .7, 0, 1.2, 0);
+      planet.add(pin); anims.push(t => { head.rotation.y = t * 2; head.scale.setScalar(1 + .15 * Math.sin(t * 3 + lon)); });
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(.7, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; hit.userData.loc = id; pin.add(hit); hits.push(hit);
+      const d = document.createElement("button"); d.type = "button"; d.className = "clabel chap"; d.textContent = short; d.addEventListener("click", ev => { ev.stopPropagation(); open(id); });
+      const l = new CSS2DObject(d); l.position.y = 1.75; pin.add(l);
+      places[id] = { pos: V(0, 0, 0), dist: 14, group: pin, label: d, far: 90, hover: 0, moving: true, track: head };
+      anims.push(() => head.getWorldPosition(places[id].pos)); }); }
 
   // Paradis, juste au-dessus de Magixia
   { const G = new THREE.Group(), halos = [];
@@ -412,6 +454,31 @@ export async function initCarte(root, opts = {}) {
       const lk = chain(.85, 10, .14, steel); g.add(lk);
       anims.push(t => { core.scale.setScalar(1 + .15 * Math.sin(t * 3 + p.x)); lk.rotation.x = t; lk.rotation.y = t * .7; });
       place(id, g, p, 7, 1.1, "🔒", "lock mini2", { far: 70 }); }); }
+
+  /* ===== Penacony : planète horlogère, chapitre IV ===== */
+  { const G = new THREE.Group();
+    const ptex = tex(512, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#7a4a22"); gr.addColorStop(.5, "#a8692e"); gr.addColorStop(1, "#5c3517"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(255,215,150,.35)"; g.lineWidth = 2; for (let i = 0; i < 26; i++) { const x = R(0, w), y = R(20, h - 20), r = R(8, 26); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28; g.beginPath(); g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(a) * (r + 5), y + Math.sin(a) * (r + 5)); g.stroke(); } }
+      g.fillStyle = "rgba(255,225,160,.7)"; for (let i = 0; i < 300; i++) g.fillRect(R(0, w), R(0, h), 1.5, 1.5); });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), new THREE.MeshStandardMaterial({ map: ptex, metalness: .55, roughness: .35, emissiveMap: ptex, emissive: 0xffa040, emissiveIntensity: .25 })); G.add(body);
+    const brass = std(0xc8913a, { metalness: .95, roughness: .25, emissive: 0x5a3208, emissiveIntensity: .3 });
+    const gear = (r, teeth, th) => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.TorusGeometry(r, th, 8, 64), brass)); for (let k = 0; k < teeth; k++) { const a = k / teeth * 6.28, t = new THREE.Mesh(new THREE.BoxGeometry(th * 2.4, th * 2.4, th * 2), brass); t.position.set(Math.cos(a) * (r + th * 1.6), Math.sin(a) * (r + th * 1.6), 0); t.rotation.z = a; g.add(t); } return g; };
+    const g1 = gear(4.4, 36, .12); g1.rotation.x = Math.PI / 2; G.add(g1);
+    const g2 = gear(5.3, 44, .08); g2.rotation.set(Math.PI / 2.6, .3, 0); G.add(g2);
+    const face = new THREE.Group(); face.position.set(0, 0, 3.25);
+    face.add(new THREE.Mesh(new THREE.TorusGeometry(1.2, .06, 6, 48), brass));
+    for (let k = 0; k < 12; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.06, .22, .04), neon(0xffe0a0, 1.4)); const a = k / 12 * 6.28; m.position.set(Math.cos(a) * 1, Math.sin(a) * 1, 0); m.rotation.z = a + Math.PI / 2; face.add(m); }
+    const hh = new THREE.Mesh(new THREE.BoxGeometry(.07, .6, .04), neon(0xffe0a0, 1.6)); hh.geometry.translate(0, .3, 0); face.add(hh);
+    const mh = new THREE.Mesh(new THREE.BoxGeometry(.05, .9, .04), neon(0xfff2cc, 1.8)); mh.geometry.translate(0, .45, 0); face.add(mh);
+    G.add(face); addSprite(G, 0xffb060, 14, .18);
+    const pin = new THREE.Group(); pin.position.set(0, 3.2, 0);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.1, 6), neon(0xffd27a, 1.6)); stem.position.y = .55; pin.add(stem);
+    const head = new THREE.Mesh(new THREE.OctahedronGeometry(.22), neon(0xffe7a8, 2.2)); head.position.y = 1.2; pin.add(head); G.add(pin);
+    anims.push((t, dt) => { body.rotation.y += dt * .08; g1.rotation.z += dt * .25; g2.rotation.z -= dt * .18; mh.rotation.z = -t * .8; hh.rotation.z = -t * .067; head.rotation.y = t * 2; });
+    place("penacony", G, V(-20, 10, 26), 18, 4, "Penacony");
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(.7, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; hit.userData.loc = "chap4"; pin.add(hit); hits.push(hit);
+    const d = document.createElement("button"); d.type = "button"; d.className = "clabel chap"; d.textContent = "Ch. IV"; d.addEventListener("click", ev => { ev.stopPropagation(); open("chap4"); });
+    const l = new CSS2DObject(d); l.position.y = 1.75; pin.add(l); places.chap4 = { pos: pin.getWorldPosition(V(0, 0, 0)), dist: 12, group: pin, label: d, far: 90, hover: 0 }; }
 
   /* ===== Limbes (T0) ===== */
   { const G = new THREE.Group(); for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(R(.6, 1.2), R(1.4, 2.6), .35), std(0x8a8a96, { roughness: 1 })); s.position.set(R(-4, 4), R(-1.5, 1.5), R(-4, 4)); s.rotation.set(R(-.4, .4), R(0, 3), R(-.4, .4)); G.add(s); }

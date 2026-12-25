@@ -357,7 +357,8 @@ body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
 #roulette .rbox { text-align: center; }
 #roulette .die { font-size: 64px; display: inline-block; filter: drop-shadow(0 0 18px rgba(255,255,255,.4)); }
 #roulette .rk { font-family: var(--ui); letter-spacing: .2em; text-transform: uppercase; font-size: 13px; color: rgba(255,255,255,.6); margin: 12px 0 6px; }
-#roulette .rname { font-family: var(--display); font-size: clamp(30px, 7vw, 58px); min-height: 1.3em; white-space: nowrap; }
+#roulette .rname { font-family: var(--display); font-size: clamp(24px, 5.5vw, 46px); min-height: 2.6em; max-width: 90vw; margin: 0 auto; line-height: 1.2; display: flex; align-items: center; justify-content: center; }
+#roulette .ru { font-family: var(--ui); letter-spacing: .16em; text-transform: uppercase; font-size: 14px; margin: 0 0 4px; min-height: 1.2em; }
 .surprise-row { margin-top: -8px; }
 .surprise { font-family: var(--ui); letter-spacing: .12em; text-transform: uppercase; font-size: 15px; padding: 12px 22px; border-radius: 999px; cursor: pointer; color: #fff; border: 0;
   background: linear-gradient(120deg, #3d7bff, #b14bff, #ff4a7a, #3d7bff); background-size: 300% 100%; animation: surpr 6s linear infinite; box-shadow: 0 10px 30px -10px rgba(177,75,255,.9); transition: transform .2s; }
@@ -431,6 +432,11 @@ body.carte-on { overflow-x: hidden; }
 .t0 { display: inline-block; font-family: var(--ui); font-size: 10px; letter-spacing: .1em; padding: 0 5px; border-radius: 4px; background: rgba(255,200,90,.16); color: #ffd27a; border: 1px solid rgba(255,200,90,.45); vertical-align: middle; line-height: 1.6; }
 .csw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; }
 .cfx { font-size: 18px; border-left: 3px solid var(--vc); padding-left: 10px; }
+.cmore { margin: 4px 0 14px; padding: 10px 12px; border-radius: 12px; background: rgba(201,166,255,.1); border: 1px solid rgba(201,166,255,.3); }
+.cmore .cmk { margin: 0 0 6px; font-family: var(--ui); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #c9a6ff; }
+.cmore a { display: inline-block; margin: 3px 4px 3px 0; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; text-decoration: none; font-size: 14px; transition: background .2s, transform .2s; }
+.cmore a:hover { background: rgba(201,166,255,.3); transform: translateY(-1px); }
+.clabel.chap { font-size: 11px; padding: 2px 7px; color: #ffe7a8; border-color: rgba(255,215,140,.6); background: rgba(40,24,6,.6); }
 .cl-lock { text-align: center; padding: 18px 0; }
 .cl-pad { font-size: 52px; display: inline-block; animation: padwob 2.4s ease-in-out infinite; }
 @keyframes padwob { 50% { transform: rotate(-8deg) scale(1.06); } }
@@ -1768,22 +1774,25 @@ body.carte-on { overflow-x: hidden; }
   /* Bouton « Surprends-moi » : roulette des catégories */
   function surprise() {
     if (document.getElementById("roulette")) return;
-    const cur = (decodeURIComponent(location.hash.slice(1)) || "accueil").split("-")[0];
-    const N = { fybilis: ["Fybilis Requiem", "#7cc8ff"], dcu: ["DCU", "#ff4a55"], persos: ["Personnages", "#d9b45e"], mods: ["Mods Minecraft", "#74d66a"], carte: ["🗺️ Carte du grand tout", "#c9a6ff"], rixia: ["🔒 Rixia in Magixia", "#ff7ac8"] };
-    const keys = Object.keys(N), opts = keys.filter(u => u !== cur), pick = opts[Math.floor(Math.random() * opts.length)];
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { location.hash = pick; return; }
+    const COL = { fybilis: ["Fybilis Requiem", "#7cc8ff"], dcu: ["DCU", "#ff4a55"], persos: ["Personnages", "#d9b45e"], mods: ["Mods Minecraft", "#74d66a"], carte: ["Carte", "#c9a6ff"] };
+    const cur = decodeURIComponent(location.hash.slice(1));
+    const pool = Object.values(index).flat().filter(s => s && s.id && !s.locked && s.id !== cur && COL[s.id.split("-")[0]]).map(s => ({ id: s.id, t: s.title, u: s.id.split("-")[0] }));
+    if (cur !== "carte") pool.push({ id: "carte", t: "Carte du grand tout", u: "carte" });
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { location.hash = pick.id; return; }
     const ov = document.createElement("div"); ov.id = "roulette";
-    ov.innerHTML = `<div class="rbox"><div class="die">🎲</div><p class="rk">Surprends-moi</p><div class="rname"></div></div>`;
+    ov.innerHTML = `<div class="rbox"><div class="die">🎲</div><p class="rk">Surprends-moi</p><p class="ru"></p><div class="rname"></div></div>`;
     document.body.appendChild(ov);
-    const nm = ov.querySelector(".rname"), die = ov.querySelector(".die");
+    const nm = ov.querySelector(".rname"), ru = ov.querySelector(".ru"), die = ov.querySelector(".die");
     die.animate([{ transform: "rotate(0) scale(1)" }, { transform: "rotate(1080deg) scale(1.15)" }], { duration: 1900, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
     ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-    let i = Math.floor(Math.random() * keys.length), t = 0; const steps = [];
+    let t = 0; const steps = [];
     for (let d = 45; t < 1500; d *= 1.13) { steps.push(t); t += d; }
-    steps.forEach((ms, k) => setTimeout(() => { const u = k === steps.length - 1 ? pick : keys[(i + k) % keys.length]; nm.textContent = N[u][0]; nm.style.color = N[u][1];
+    steps.forEach((ms, k) => setTimeout(() => { const last = k === steps.length - 1, e = last ? pick : pool[Math.floor(Math.random() * pool.length)];
+      ru.textContent = COL[e.u][0]; ru.style.color = COL[e.u][1]; nm.textContent = e.t; nm.style.color = last ? COL[e.u][1] : "#fff";
       nm.animate([{ transform: "translateY(-30%) scale(.9)", opacity: .3 }, { transform: "none", opacity: 1 }], { duration: 120 }); SFX.card(0, .9);
-      if (k === steps.length - 1) { SFX.chime(0, 784); SFX.chime(.12, 1174.7); nm.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)", textShadow: `0 0 30px ${N[u][1]}` }, { transform: "scale(1)" }], { duration: 420 });
-        setTimeout(() => { location.hash = pick; ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).onfinish = () => ov.remove(); }, 520); } }, ms));
+      if (last) { SFX.chime(0, 784); SFX.chime(.12, 1174.7); nm.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)", textShadow: `0 0 30px ${COL[e.u][1]}` }, { transform: "scale(1)" }], { duration: 420 });
+        setTimeout(() => { location.hash = pick.id; ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).onfinish = () => ov.remove(); }, 650); } }, ms));
   }
 
   /* Dock : surprise, fond, son */
