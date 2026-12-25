@@ -228,6 +228,8 @@ export async function initCarte(root, opts = {}) {
     + `<p class="clg">Strate supérieure : les Anords</p><div class="cvoies"><button type="button" data-loc="voies" class="wide">L'anneau des voies</button>` + VOIES.map(v => `<button type="button" data-loc="voie-${v.id}" style="--vc:${v.c}">${v.locked ? "🔒 ???" : v.n}</button>`).join("") + "</div>"
     + `<p class="clg">Archives</p>` + Object.entries(ARCH).map(([k, a]) => `<button type="button" data-arch="${k}">📜 ${a.t}</button>`).join("");
   const open = (id, isArch) => {
+    if (!isArch && id.startsWith("view:")) { setViewRef(id.slice(5)); return; }
+    if (!isArch && id.startsWith("ov:")) { openOverlord(id.slice(3)); return; }
     const d = isArch ? ARCH[id] : LOC[id]; if (!d) return;
     if (d.link) { if (flyTo) flyTo(id); openLink(d.link); return; }
     if (d.go) { sfx("whoosh", 0, .7, .6); sfx("card", .2, 1.2); location.hash = d.go; return; }
@@ -244,7 +246,7 @@ export async function initCarte(root, opts = {}) {
     showPanel(d, d.locked ? LOCKED_HTML : more + d.h + t0html, id); };
   const openOverlord = pid => { const x = SEC[pid]; if (!x) return; const secs = pid === "fybilis-t0-p8" ? [pid, ...[42, 43, 44, 45, 46, 47, 48, 49].map(n => "fybilis-t0-p" + n)] : [pid];
     const body = `<p><button type="button" class="cmbtn back" data-open="c-overlords">← Tous les Overlords</button></p>` + secs.map((sid, i) => SEC[sid] ? (i ? `<h4>${SEC[sid].title}</h4>` : "") + SEC[sid].html : "").join("") + `<p><a class="ct0go" href="#${pid}">Ouvrir sa page sur le site →</a></p>`;
-    showPanel({ t: x.title, k: "Overlord · Hell Tower · Tome 0" }, body, "c-overlords"); };
+    showPanel({ t: x.title, k: "Overlord · Hell Tower · Tome 0" }, body, "ov:" + pid); };
   const showPanel = (d, body, id) => {
     pbody.innerHTML = `<p class="cpk">${d.k || ""}</p><h2>${d.t}</h2>` + body;
     pbody.querySelectorAll("details.ct0").forEach(dt => dt.addEventListener("toggle", () => { if (dt.open) sfx("card", 0, .8); }));
@@ -255,11 +257,12 @@ export async function initCarte(root, opts = {}) {
     pbody.querySelectorAll("h4, p, li, .ctbl").forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(i, 14) * 30, fill: "both", easing: "ease-out" }));
     list.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.loc === id || b.dataset.arch === id));
     if (d.locked) { sfx("chains", 0, 1.2, .9); sfx("thud", .6, .9); } else sfx("card", 0, 1);
+    if (places_ok(id) && places[id] && places[id].view && places[id].view !== curViewRef()) setViewRef(places[id].view, true);
     if (flyTo && places_ok(id)) flyTo(id);
     if (highlight) highlight(places_ok(id) ? id : null, !!d.locked);
     root.classList.remove("list-open");
   };
-  let places_ok = () => false;
+  let places_ok = () => false, setViewRef = () => {}, curViewRef = () => null, places = {};
   pbody.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b) return; const v = b.dataset.open; if (v.startsWith("ov:")) openOverlord(v.slice(3)); else open(v); });
   list.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.arch) open(b.dataset.arch, true); else open(b.dataset.loc); });
   const closeP = () => { panel.hidden = true; root.classList.remove("has-panel"); document.body.classList.remove("carte-panel"); list.querySelectorAll("button.on").forEach(b => b.classList.remove("on")); if (highlight) highlight(null); };
@@ -306,15 +309,21 @@ export async function initCarte(root, opts = {}) {
   const addSprite = (parent, c, s, o, x = 0, y = 0, z = 0) => { const sp = sprite(c, s, o); sp.position.set(x, y, z); parent.add(sp); return sp; };
   const chain = (radius, links, linkR, mat) => { const g = new THREE.Group(); for (let k = 0; k < links; k++) { const l = new THREE.Mesh(new THREE.TorusGeometry(linkR, linkR * .24, 6, 12), mat), a = k / links * 6.28; l.position.set(Math.cos(a) * radius, 0, Math.sin(a) * radius); l.rotation.y = -a; l.rotation.x = k % 2 ? Math.PI / 2 : 0; g.add(l); } return g; };
   const steel = std(0xb8b4c8, { metalness: .9, roughness: .3 });
-  const anims = [], hits = [], places = {};
+  const anims = [], hits = [];
+  // plusieurs cartes : l'univers, les 3 strates, et des cartes de détail
+  const UNIV = new THREE.Group(), SUP = new THREE.Group(), MID = new THREE.Group(), INF = new THREE.Group(), MAGD = new THREE.Group(), HELLD = new THREE.Group();
+  const GROUPS = { univ: UNIV, sup: SUP, mid: MID, inf: INF, magixia: MAGD, hell: HELLD };
+  Object.values(GROUPS).forEach(g => { g.visible = false; scene.add(g); });
+  let ROOT = MID, ROOTV = "mid"; const setRoot = v => { ROOT = GROUPS[v]; ROOTV = v; };
+  const viewOf = o => { while (o) { for (const k in GROUPS) if (GROUPS[k] === o) return k; o = o.parent; } return null; };
 
   const place = (id, group, pos, dist, hitR, labelText, cls = "", o = {}) => {
-    group.position.copy(pos); (o.parent || scene).add(group);
+    group.position.copy(pos); (o.parent || ROOT).add(group);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(hitR, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.loc = id; if (o.hitAt) hit.position.copy(o.hitAt); group.add(hit); hits.push(hit);
     let label = null;
     if (labelText) { const d = document.createElement("button"); d.type = "button"; d.className = "clabel " + cls; d.textContent = labelText; d.dataset.loc = id;
       d.addEventListener("click", ev => { ev.stopPropagation(); open(id); }); const l = new CSS2DObject(d); l.position.copy(o.labelAt || V(0, hitR * 1.05, 0)); group.add(l); label = d; }
-    places[id] = { pos: group.getWorldPosition(V(0, 0, 0)), dist, group, label, far: o.far || dist * 4 + 40, hover: 0 };
+    places[id] = { pos: group.getWorldPosition(V(0, 0, 0)), dist, group, label, far: o.far || dist * 4 + 40, hover: 0, view: viewOf(group) };
     return group;
   };
 
@@ -326,7 +335,7 @@ export async function initCarte(root, opts = {}) {
 
   /* ===== La table : le grand tout est rangé sous un plateau de verre ===== */
   const TW = 64, TD = 46, FLOOR = -27, GLASS = 25;
-  { const T = new THREE.Group(); scene.add(T);
+  { const T = new THREE.Group(); ROOT.add(T);
     const gold = std(0xd6b46a, { metalness: .95, roughness: .22, emissive: 0x5a3a08, emissiveIntensity: .35 });
     const wood = std(0x1a1020, { metalness: .3, roughness: .45 });
     // fond : un plateau de velours cosmique gravé
@@ -361,7 +370,7 @@ export async function initCarte(root, opts = {}) {
     anims.push((t, dt) => { shineTex.offset.x = (t * .08) % 1; gems.forEach((g, i) => { g.rotation.y = t + i; g.position.y = GLASS + 2.2 + Math.sin(t * 1.4 + i) * .3; }); dust.rotation.y = Math.sin(t * .05) * .02; }); }
 
   /* ===== Magixia, son Paradis au-dessus, sa Suprême Hell en dessous, le Styx qui l'enlace ===== */
-  const MAG = V(0, 0, 0); let magPlanet = null;
+  const MAG = V(0, 0, 0); let magPlanet = null, magTex = null;
   const NATLAN = [.30, .56], uvPos = (fx, fy, r) => V(-Math.cos(2 * Math.PI * fx) * Math.sin(Math.PI * fy), Math.cos(Math.PI * fy), Math.sin(2 * Math.PI * fx) * Math.sin(Math.PI * fy)).multiplyScalar(r);
   const AFRICA = [[-.5, -.9], [.1, -1], [.5, -.8], [.8, -.4], [.6, 0], [.4, .3], [.3, .8], [0, 1], [-.2, .6], [-.3, .1], [-.8, -.2], [-.9, -.6]];
   { const G = new THREE.Group();
@@ -386,18 +395,7 @@ export async function initCarte(root, opts = {}) {
       const o = new THREE.Group(); o.rotation.set(R(-.5, .5), R(0, 6.28), R(-.3, .3)); m.position.x = 9.5 + i * .65; o.add(m); G.add(o); moons.push([o, R(.08, .3) * (i % 2 ? 1 : -1)]); }
     anims.push((t, dt) => { planet.rotation.y += dt * .05; clouds.rotation.y += dt * .075; pm.emissiveIntensity = .6 + .15 * Math.sin(t * 1.7); moons.forEach(([o, s]) => o.rotation.y += dt * s); });
     place("magixia", G, MAG, 36, 7, "Magixia", "big");
-    // épingles des chapitres I, II, III et V, posées sur la planète (elles tournent avec elle)
-    const pinPos = { chap1: [.6, .35], chap2: [2.2, -.15], chap3: [3.8, .5], chap5: [5.3, -.4] };
-    CHAPS.filter(c => c[0] !== "chap4").forEach(([id, short]) => { const [lon, lat] = pinPos[id], dir = V(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
-      const pin = new THREE.Group(); pin.position.copy(dir.clone().multiplyScalar(6.02)); pin.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.1, 6), neon(0xffd27a, 1.6)); stem.position.y = .55; pin.add(stem);
-      const head = new THREE.Mesh(new THREE.OctahedronGeometry(.22), neon(0xffe7a8, 2.2)); head.position.y = 1.2; pin.add(head); addSprite(pin, 0xffd27a, 1.6, .7, 0, 1.2, 0);
-      planet.add(pin); anims.push(t => { head.rotation.y = t * 2; head.scale.setScalar(1 + .15 * Math.sin(t * 3 + lon)); });
-      const hit = new THREE.Mesh(new THREE.SphereGeometry(.7, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; hit.userData.loc = id; pin.add(hit); hits.push(hit);
-      const d = document.createElement("button"); d.type = "button"; d.className = "clabel chap"; d.textContent = short; d.addEventListener("click", ev => { ev.stopPropagation(); open(id); });
-      const l = new CSS2DObject(d); l.position.y = 1.75; pin.add(l);
-      places[id] = { pos: V(0, 0, 0), dist: 14, group: pin, label: d, far: 90, hover: 0, moving: true, track: head };
-      anims.push(() => head.getWorldPosition(places[id].pos)); }); }
+    magTex = { map, em, cloudT }; }
 
   // Paradis, juste au-dessus de Magixia
   { const G = new THREE.Group(), halos = [];
@@ -568,7 +566,7 @@ export async function initCarte(root, opts = {}) {
 
   /* ===== L'Astral Express (version originale), qui fait le tour de la vitrine ===== */
   const trackCurve = new THREE.CatmullRomCurve3([V(-54, 2, 6), V(-30, 14, -36), V(0, 18, -40), V(30, 16, -34), V(56, 4, -2), V(36, -6, 38), V(0, 8, 40), V(-34, -4, 36)], true);
-  { scene.add(new THREE.Mesh(new THREE.TubeGeometry(trackCurve, 400, .06, 6, true), ghost(0xffd9a0, .35)));
+  { ROOT.add(new THREE.Mesh(new THREE.TubeGeometry(trackCurve, 400, .06, 6, true), ghost(0xffd9a0, .35)));
     const G = new THREE.Group(), train = new THREE.Group();
     const black = std(0x101014, { metalness: .7, roughness: .3 }), gold = std(0xd6b46a, { metalness: .9, roughness: .25, emissive: 0x6a4a10, emissiveIntensity: .3 });
     const boiler = new THREE.Mesh(new THREE.CylinderGeometry(.7, .75, 4, 24), black); boiler.rotation.z = Math.PI / 2; train.add(boiler);
@@ -580,8 +578,8 @@ export async function initCarte(root, opts = {}) {
     [-1, 1].forEach(sd => { const w = new THREE.Mesh(new THREE.BoxGeometry(3.2, .08, 1.3), gold); w.position.set(-.3, -.45, sd * 1.15); w.rotation.y = sd * .25; train.add(w); const th = new THREE.Mesh(new THREE.SphereGeometry(.18, 10, 8), neon(0x7fb8ff, 3)); th.position.set(-1.9, -.45, sd * 1.5); train.add(th); });
     for (let c = 0; c < 2; c++) { const car = new THREE.Group(); car.position.x = -4.6 - c * 3.2; car.add(new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.3, 1.3), black)); const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.92, .12, 1.32), gold); stripe.position.y = -.3; car.add(stripe);
       for (let k = 0; k < 4; k++) [-1, 1].forEach(sd => { const wn = new THREE.Mesh(new THREE.PlaneGeometry(.4, .35), neon(0xffe7a8, 1.6)); wn.position.set(-1 + k * .66, .2, sd * .66); wn.rotation.y = sd > 0 ? 0 : Math.PI; car.add(wn); }); train.add(car); }
-    train.scale.setScalar(.75); G.add(train); scene.add(G);
-    const steam = []; for (let k = 0; k < 16; k++) { const s = sprite(0xffffff, 1, .4); scene.add(s); steam.push([s, k / 16]); }
+    train.scale.setScalar(.75); G.add(train); ROOT.add(G);
+    const steam = []; for (let k = 0; k < 16; k++) { const s = sprite(0xffffff, 1, .4); ROOT.add(s); steam.push([s, k / 16]); }
     let u = 0; const tmp = V(0, 0, 0), stackW = V(0, 0, 0);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.loc = "express"; G.add(hit); hits.push(hit);
     const d = document.createElement("button"); d.type = "button"; d.className = "clabel"; d.textContent = "Astral Express"; d.dataset.loc = "express"; d.addEventListener("click", ev => { ev.stopPropagation(); open("express"); });
@@ -594,20 +592,21 @@ export async function initCarte(root, opts = {}) {
   { const targets = ["paradis", "celestia", "etheree", "ombre", "limbes", "xianzhou", "source", "hell", "prison"].map(id => places[id].pos);
     const flows = [];
     targets.forEach((p, i) => { const mid = p.clone().multiplyScalar(.5); mid.y += R(4, 9); const curve = new THREE.CatmullRomCurve3([V(0, 0, 0), mid, p.clone()]);
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, .05, 5), ghost(i % 2 ? 0x5ee7ff : 0xc58bff, .45)));
-      for (let k = 0; k < 6; k++) { const s = sprite(i % 2 ? 0x9ff4ff : 0xe0b8ff, .8, .9); scene.add(s); flows.push([s, curve, R(0, 1), R(.08, .16)]); } });
+      ROOT.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, .05, 5), ghost(i % 2 ? 0x5ee7ff : 0xc58bff, .45)));
+      for (let k = 0; k < 6; k++) { const s = sprite(i % 2 ? 0x9ff4ff : 0xe0b8ff, .8, .9); ROOT.add(s); flows.push([s, curve, R(0, 1), R(.08, .16)]); } });
     anims.push((t, dt) => flows.forEach(f => { f[2] = (f[2] + dt * f[3]) % 1; f[0].position.copy(f[1].getPoint(f[2])); }));
     places.manalignes = { pos: V(0, 2, 0), dist: 80, far: 1e9, hover: 0 }; }
 
+  setRoot("sup");
   /* ===== Strate supérieure : brume et Anords, au-dessus de la table ===== */
   const TOPY = 66, RING = 52;
   { const G = new THREE.Group(); for (let i = 0; i < 46; i++) addSprite(G, i % 2 ? 0xc9b8ff : 0x9fd8ff, R(20, 44), .06, R(-80, 80), R(-3, 6), R(-80, 80));
     G.add(new THREE.Mesh(new THREE.RingGeometry(20, 95, 96), new THREE.MeshBasicMaterial({ color: 0xbfb0ff, transparent: true, opacity: .04, side: THREE.DoubleSide, depthWrite: false })).rotateX(Math.PI / 2));
     anims.push((t, dt) => G.rotation.y += dt * .008);
     place("sup", G, V(0, TOPY + 10, 0), 120, 12, "Strate supérieure", "dim", { far: 400 }); }
-  { const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(RING, .1, 6, 300), ghost(0xc9a6ff, .5)); ringMesh.rotation.x = Math.PI / 2; ringMesh.position.y = TOPY; scene.add(ringMesh);
+  { const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(RING, .1, 6, 300), ghost(0xc9a6ff, .5)); ringMesh.rotation.x = Math.PI / 2; ringMesh.position.y = TOPY; ROOT.add(ringMesh);
     const hub = new THREE.Group(); const hl = document.createElement("button"); hl.type = "button"; hl.className = "clabel big"; hl.textContent = "Anneau des voies"; hl.addEventListener("click", ev => { ev.stopPropagation(); open("voies"); });
-    hub.add(new CSS2DObject(hl)); hub.position.set(0, TOPY + 4, 0); scene.add(hub); places.voies = { pos: V(0, TOPY, 0), dist: 95, group: hub, label: hl, far: 400, hover: 0 };
+    hub.add(new CSS2DObject(hl)); hub.position.set(0, TOPY + 4, 0); ROOT.add(hub); places.voies = { pos: V(0, TOPY, 0), dist: 95, group: hub, label: hl, far: 400, hover: 0 };
     const M = (c, k = 1.4) => neon(c, k), S = (c, e = .5) => std(c, { emissive: c, emissiveIntensity: e, metalness: .4, roughness: .35 });
     const build = {
       propagation: (g, c) => { g.add(new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 12), M(c))); const sp = []; for (let i = 0; i < 40; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 4), M(c, 1.2)); const d = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(); g.add(s); sp.push([s, d, R(0, 1)]); }
@@ -672,9 +671,10 @@ export async function initCarte(root, opts = {}) {
       addSprite(G, cols[i], 9, .5); G.rotation.set(R(.3, .9), 0, R(-.3, .3)); anims.push((t, dt) => G.rotation.y += dt * .05);
       const a = i / 4 * 6.28 + .6, gp = V(Math.cos(a) * 120, TOPY + 30, Math.sin(a) * 120);
       if (i === 0) place("humatas", G, gp, 60, 12, "Humatas (T0) · " + n, "dim", { far: 500 });
-      else { G.position.copy(gp); scene.add(G); const h = new THREE.Mesh(new THREE.SphereGeometry(12, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); h.userData.loc = "humatas"; G.add(h); hits.push(h);
+      else { G.position.copy(gp); ROOT.add(G); const h = new THREE.Mesh(new THREE.SphereGeometry(12, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); h.userData.loc = "humatas"; G.add(h); hits.push(h);
         const d = document.createElement("span"); d.className = "clabel dim mini"; d.textContent = n; const l = new CSS2DObject(d); l.position.set(0, 10, 0); G.add(l); } }); }
 
+  setRoot("inf");
   /* ===== Strate inférieure : 16 mondes sous la table ===== */
   const BOTY = -82;
   { const G = new THREE.Group(), ws = [], orbit = new THREE.Group(); G.add(orbit);
@@ -692,6 +692,7 @@ export async function initCarte(root, opts = {}) {
     place("codexlink", C, V(Math.cos(a) * 34, BOTY, Math.sin(a) * 34), 16, 4.6, "Monde du Codex Infinitum ↗", "link", { far: 400 }); places.codexlink.moving = true; }
 
 
+  setRoot("mid");
   /* ===== La Terre (petite) — Rin et son équipe ===== */
   const earthTex = (wulling) => tex(512, 256, (g, w, h) => { g.fillStyle = "#1d4f9a"; g.fillRect(0, 0, w, h);
     const land = [[.14, .3, 50, 40], [.2, .55, 30, 55], [.5, .28, 40, 30], [.52, .55, 35, 50], [.72, .3, 80, 40], [.82, .68, 30, 22], [.3, .1, 70, 14], [.5, .92, 200, 14]];
@@ -728,6 +729,7 @@ export async function initCarte(root, opts = {}) {
     anims.push((t, dt) => { G.rotation.y += dt * .15; hub.rotation.x += dt; panel.offset.x -= dt * .05; });
     place("labo", G, V(-52, 2, 2), 16, 5.5, "Laboratoire de Lygus"); }
 
+  setRoot("sup");
   /* ===== Le vaisseau d'Elio, près de la voie scellée (strate supérieure) ===== */
   { const fa = (VOIES.length - 1) / VOIES.length * 6.28 + Math.PI / 2, base = V(Math.cos(fa) * (RING + 9), TOPY + 3, Math.sin(fa) * (RING + 9));
     const G = new THREE.Group(), ship = new THREE.Group();
@@ -740,27 +742,17 @@ export async function initCarte(root, opts = {}) {
     anims.push((t) => { const a = t * .25; ship.position.set(Math.cos(a) * 3, Math.sin(t) * .4, Math.sin(a) * 3); ship.rotation.y = -a - Math.PI / 2; ship.rotation.z = Math.sin(t * 1.3) * .15; places.elio.pos.copy(G.position).add(ship.position); });
     place("elio", G, base, 12, 1, "Vaisseau d'Elio", "", { far: 160 }); places.elio.moving = true; places.elio.track = ship; }
 
+  setRoot("mid");
   /* ===== Les personnages, à leurs places ===== */
   const persoMarkers = [];
-  const marker = (id, parent, local, label, far = 70) => {
+  const marker = (id, parent, local, label, far = 70, cls = "perso") => {
     const g = new THREE.Group(); g.position.copy(local); parent.add(g);
     const dot = new THREE.Mesh(new THREE.OctahedronGeometry(.18), neon(0xffd27a, 2)); g.add(dot); addSprite(g, 0xffd27a, 1.3, .7);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(.8, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.loc = id; g.add(hit); hits.push(hit);
-    const d = document.createElement("button"); d.type = "button"; d.className = "clabel perso"; d.textContent = label; d.addEventListener("click", ev => { ev.stopPropagation(); open(id); });
+    const d = document.createElement("button"); d.type = "button"; d.className = "clabel " + cls; d.textContent = label; d.addEventListener("click", ev => { ev.stopPropagation(); open(id); });
     const l = new CSS2DObject(d); l.position.y = .55; g.add(l);
-    places[id] = { pos: g.getWorldPosition(V(0, 0, 0)), dist: 10, group: g, label: d, far, hover: 0, moving: true };
+    places[id] = { pos: g.getWorldPosition(V(0, 0, 0)), dist: 10, group: g, label: d, far, hover: 0, moving: true, view: viewOf(parent) };
     persoMarkers.push([g, dot, id]); return g; };
-  const onMag = (id, fx, fy, label, stack = 0) => { const p = uvPos(fx, fy, 6.05), n = p.clone().normalize(); const g = marker(id, magPlanet, p.add(n.clone().multiplyScalar(.3 + stack * .55)), label, 55); };
-  if (magPlanet) {
-    onMag("c-bloom", .62, .42, "Bloom"); onMag("c-ocillia", .64, .45, "Ocillia", 1);
-    onMag("c-dragons", .85, .30, "Dragons primordiaux"); onMag("c-wojira", .12, .66, "Wojïra");
-    onMag("c-darcie", .97, .78, "Darcie");
-    onMag("c-mavuika", NATLAN[0], NATLAN[1], "Mavuika"); marker("natlan", magPlanet, uvPos(NATLAN[0] + .045, NATLAN[1] + .03, 6.4), "Natlan", 55).children[0].visible = false;
-    onMag("c-cyrene", .70, .62, "Cyrène"); onMag("c-cipher", .70, .62, "Cipher", 1); onMag("c-yaoguang", .70, .62, "Yao Guang", 2);
-    onMag("c-archelino", .45, .25, "Archelino"); onMag("c-evanescia", .45, .25, "Evanescia", 1);
-  }
-  marker("c-shadow", places.hell.group, V(0, -2.6, 0), "Shadow", 80);
-  marker("c-overlords", places.hell.group, V(3.4, -8.4, 0), "👑 Les Overlords", 80);
   marker("c-lya", places.paradis.group, V(0, 3.6, 0), "Lya", 80);
   marker("c-anna", places.etheree.group, V(0, -6.2, 1.2), "Anna", 80);
   marker("c-ombres", places.celestia.group, V(0, 5, 0), "Les Ombres", 80);
@@ -773,12 +765,87 @@ export async function initCarte(root, opts = {}) {
   marker("c-himeko", places.express.group, V(0, 3.2, 0), "Himeko", 120);
   marker("c-nanook", places["voie-destruction"].group, V(0, 6.6, 0), "Nanook", 140);
   anims.push(t => persoMarkers.forEach(([g, dot, id], i) => { dot.rotation.y = t * 2 + i; g.getWorldPosition(places[id].pos); }));
+
+  /* ===== Portes vers les cartes de détail, depuis le grand tout ===== */
+  marker("view:magixia", places.magixia.group, V(9.5, 4, 0), "🔍 Magixia en détail", 140, "zoom");
+  marker("view:hell", places.hell.group, V(-9, -9, 0), "🔍 Suprême Hell en détail", 140, "zoom");
+
+  /* ===== Carte de l'univers : les 3 strates, sans détails ===== */
+  setRoot("univ");
+  { const G = new THREE.Group(); ROOT.add(G);
+    const gate = (y, view, label, build) => { const g = new THREE.Group(); g.position.y = y; G.add(g); build(g);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(20, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.scale.y = .45; hit.userData.loc = "view:" + view; g.add(hit); hits.push(hit);
+      const d = document.createElement("button"); d.type = "button"; d.className = "clabel big"; d.textContent = label; d.addEventListener("click", ev => { ev.stopPropagation(); open("view:" + view); });
+      const l = new CSS2DObject(d); l.position.set(0, 9, 0); g.add(l); return g; };
+    const top = gate(36, "sup", "⬆ Strate supérieure", g => { g.add(new THREE.Mesh(new THREE.CircleGeometry(28, 64), new THREE.MeshBasicMaterial({ color: 0xbfb0ff, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false })).rotateX(-Math.PI / 2));
+      VOIES.forEach((v, i) => { const a = i / VOIES.length * 6.28, m = new THREE.Mesh(new THREE.OctahedronGeometry(.9), neon(v.locked ? 0x555566 : v.c, 1.6)); m.position.set(Math.cos(a) * 22, 1, Math.sin(a) * 22); g.add(m); });
+      for (let i = 0; i < 14; i++) addSprite(g, i % 2 ? 0xc9b8ff : 0x9fd8ff, R(10, 22), .08, R(-24, 24), R(-2, 4), R(-24, 24)); });
+    const mid = gate(0, "mid", "◇ Le grand tout", g => { const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(44, 14, 30)), new THREE.LineBasicMaterial({ color: 0xd6b46a })); g.add(box);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(44, 30), new THREE.MeshBasicMaterial({ color: 0xbfe7ff, transparent: true, opacity: .08, side: THREE.DoubleSide, depthWrite: false })); glass.rotation.x = -Math.PI / 2; glass.position.y = 7; g.add(glass);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(3, 32, 24), new THREE.MeshStandardMaterial({ map: magTex.map, emissiveMap: magTex.em, emissive: 0xffffff, emissiveIntensity: .6 })); g.add(p); addSprite(g, 0xff9ad8, 12, .25);
+      for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(R(.4, 1), 12, 8), std(new THREE.Color().setHSL(R(0, 1), .5, .6), { emissive: 0x222222 })); m.position.set(R(-18, 18), R(-4, 4), R(-11, 11)); g.add(m); }
+      anims.push((t, dt) => p.rotation.y += dt * .2); });
+    const bot = gate(-36, "inf", "⬇ Strate inférieure", g => { g.add(new THREE.Mesh(new THREE.RingGeometry(18, 28, 64), new THREE.MeshBasicMaterial({ color: 0x5ee7ff, transparent: true, opacity: .08, side: THREE.DoubleSide, depthWrite: false })).rotateX(-Math.PI / 2));
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, m = new THREE.Mesh(new THREE.SphereGeometry(i === 5 ? 1.6 : 1.1, 16, 12), std(new THREE.Color().setHSL(R(0, 1), .45, .5), { emissive: i === 5 ? 0x5ee7ff : 0, emissiveIntensity: .5 })); m.position.set(Math.cos(a) * 23, 0, Math.sin(a) * 23); g.add(m); } });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 80, 8, 1, true), ghost(0xc9a6ff, .35)); G.add(beam);
+    anims.push((t, dt) => { if (!UNIV.visible) return; top.rotation.y += dt * .05; bot.rotation.y -= dt * .04; mid.position.y = Math.sin(t * .6) * .6; }); }
+
+  /* ===== Carte de détail : Magixia (3D + plate) ===== */
+  setRoot("magixia");
+  const MAGPINS = [["chap1", .10, .40, "Ch. I", "chap"], ["chap2", .35, .53, "Ch. II", "chap"], ["chap3", .58, .30, "Ch. III", "chap"], ["chap5", .86, .58, "Ch. V", "chap"],
+    ["c-bloom", .62, .42, "Bloom"], ["c-ocillia", .64, .45, "Ocillia", "perso", 1], ["c-dragons", .85, .30, "Dragons primordiaux"], ["c-wojira", .12, .66, "Wojïra"], ["c-darcie", .97, .78, "Darcie"],
+    ["natlan", NATLAN[0] + .04, NATLAN[1] - .06, "Natlan", "place"], ["c-mavuika", NATLAN[0], NATLAN[1], "Mavuika"],
+    ["c-cyrene", .70, .62, "Cyrène"], ["c-cipher", .70, .62, "Cipher", "perso", 1], ["c-yaoguang", .70, .62, "Yao Guang", "perso", 2], ["c-archelino", .45, .25, "Archelino"], ["c-evanescia", .45, .25, "Evanescia", "perso", 1]];
+  { const RG = 14, G = new THREE.Group(); ROOT.add(G);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(RG, 96, 64), new THREE.MeshStandardMaterial({ map: magTex.map, emissiveMap: magTex.em, emissive: 0xffffff, emissiveIntensity: .55, roughness: .45, metalness: .15 })); G.add(globe);
+    const cl = new THREE.Mesh(new THREE.SphereGeometry(RG * 1.015, 64, 48), new THREE.MeshStandardMaterial({ map: magTex.cloudT, transparent: true, opacity: .7, depthWrite: false, roughness: 1 })); G.add(cl);
+    G.add(new THREE.Mesh(new THREE.SphereGeometry(RG * 1.08, 48, 32), new THREE.MeshBasicMaterial({ color: 0xff9ad8, transparent: true, opacity: .1, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false })));
+    MAGPINS.forEach(([id, fx, fy, label, cls = "perso", stack = 0]) => { const p = uvPos(fx, fy, RG), n = p.clone().normalize(); marker(id, globe, p.add(n.multiplyScalar(.4 + stack * 1.1)), label, 400, cls); });
+    anims.push((t, dt) => { if (!MAGD.visible) return; globe.rotation.y += dt * .025; cl.rotation.y += dt * .04; }); }
+
+  /* ===== Carte de détail : la Suprême Hell et la Hell Tower (3D + plate) ===== */
+  setRoot("hell");
+  const CIRCLES = [["Colère", "#ff3030"], ["Gourmandise", "#ff9ad5"], ["Paresse", "#5f7d3a"], ["Orgueil", "#ffd23a"], ["Envie", "#3ff0ff"], ["Avarice", "#85bb65"], ["Luxure", "#3a6bff"]];
+  { const G = new THREE.Group(); ROOT.add(G);
+    CIRCLES.forEach(([n, c], i) => { const r = 18 - i * 1.5, y = -3 - i * 2.6, ring = new THREE.Group(); ring.position.y = y; G.add(ring);
+      ring.add(new THREE.Mesh(new THREE.TorusGeometry(r, .16, 8, 120), neon(c, 1.8)).rotateX(Math.PI / 2));
+      ring.add(new THREE.Mesh(new THREE.RingGeometry(r * .6, r, 80), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .14, side: THREE.DoubleSide, depthWrite: false })).rotateX(Math.PI / 2));
+      for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28, b = new THREE.Mesh(new THREE.BoxGeometry(.6, R(.6, 2), .6), std(new THREE.Color(c).multiplyScalar(.5), { emissive: c, emissiveIntensity: .4 })); b.position.set(Math.cos(a) * r * .8, .5, Math.sin(a) * r * .8); ring.add(b); }
+      const d = document.createElement("span"); d.className = "clabel mini"; d.textContent = (i + 1) + " · " + n; d.style.borderColor = c; const l = new CSS2DObject(d); l.position.set(r, 0, 0); ring.add(l);
+      anims.push((t, dt) => { if (HELLD.visible) ring.rotation.y += dt * (i % 2 ? .05 : -.04); }); });
+    G.add(new THREE.Mesh(new THREE.CylinderGeometry(10, 11, .8, 64), std(0x15151c, { metalness: .5 })));
+    G.add(new THREE.Mesh(new THREE.TorusGeometry(10.5, .12, 8, 100), neon(0xffffff, 1.6)).rotateX(Math.PI / 2));
+    const win = tex(128, 512, (g, w, h) => { g.fillStyle = "#07070b"; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 12) for (let x = 6; x < w; x += 12) if (Math.random() < .55) { g.fillStyle = Math.random() < .8 ? "#ffe7a8" : "#9fe8ff"; g.fillRect(x, y, 6, 7); } });
+    const wm = []; const wmat = () => { const m = new THREE.MeshStandardMaterial({ color: 0x0b0b12, roughness: .3, metalness: .6, emissiveMap: win, emissive: 0xffffff, emissiveIntensity: 1 }); wm.push(m); return m; };
+    const main = new THREE.Mesh(new THREE.BoxGeometry(3.4, 26, 3.4), wmat()); main.position.y = 13.4; G.add(main);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.2, 5, 4), std(0x111118, { metalness: .8 })); spire.position.y = 28.9; spire.rotation.y = Math.PI / 4; G.add(spire);
+    const topL = new THREE.Mesh(new THREE.SphereGeometry(.35, 12, 8), neon(0xffffff, 3)); topL.position.y = 31.6; G.add(topL);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28, h = R(8, 14), b = new THREE.Mesh(new THREE.BoxGeometry(1.8, h, 1.8), wmat()); b.position.set(Math.cos(a) * 7, h / 2 + .4, Math.sin(a) * 7); G.add(b);
+      const br = new THREE.Mesh(new THREE.BoxGeometry(5.4, .3, .5), new THREE.MeshStandardMaterial({ color: 0x1a1a24, emissive: 0xffffff, emissiveIntensity: .25 })); br.position.set(Math.cos(a) * 4.3, h * .75, Math.sin(a) * 4.3); br.rotation.y = -a; G.add(br); }
+    const hl = new THREE.PointLight(0xff4a2a, 40, 60, 1.4); hl.position.y = -6; G.add(hl); addSprite(G, 0xff3a3a, 50, .12, 0, -8, 0);
+    OVERLORDS.forEach((pid, k) => { const a = k * .74, x = SEC[pid]; const name = x ? x.title.split(/ [—(]/)[0] : pid; marker("ov:" + pid, G, V(Math.cos(a) * 2.6, 2.4 + k * 1.35, Math.sin(a) * 2.6), name.length > 26 ? name.slice(0, 24) + "…" : name, 400); });
+    marker("c-shadow", G, V(0, 33.2, 0), "Shadow · roi des enfers", 400);
+    marker("c-overlords", G, V(5, 1.4, 5), "👑 Les Overlords (liste)", 400, "zoom");
+    anims.push((t, dt) => { if (!HELLD.visible) return; hl.intensity = 34 + 10 * Math.sin(t * 5); wm.forEach((m, i) => m.emissiveIntensity = .85 + .15 * Math.sin(t * 7 + i)); }); }
+  setRoot("mid");
+
+  /* ===== Vues plates des cartes de détail ===== */
+  const flat = document.createElement("div"); flat.className = "cflat"; flat.hidden = true; root.appendChild(flat);
+  const buildFlat = v => {
+    if (v === "magixia") { const url = magTex.map.image.toDataURL("image/jpeg", .85);
+      flat.innerHTML = `<div class="cfmap"><img src="${url}" alt="Carte plate de Magixia">` + MAGPINS.map(([id, fx, fy, label, cls = "perso", stack = 0]) => `<button type="button" class="cfpin ${cls}" data-loc="${id}" style="left:${(fx * 100).toFixed(2)}%;top:calc(${(fy * 100).toFixed(2)}% - ${stack * 22}px)">${label}</button>`).join("") + `</div>`; }
+    else if (v === "hell") {
+      flat.innerHTML = `<div class="cfhell"><div class="cfband roi"><b>8 · Hell Tower</b><div>` + `<button type="button" class="cfpin perso" data-loc="c-shadow">Shadow · roi des enfers</button>` + OVERLORDS.map(pid => SEC[pid] ? `<button type="button" class="cfpin perso" data-loc="ov:${pid}">${SEC[pid].title}</button>` : "").join("") + `</div></div>`
+        + [...CIRCLES].reverse().map(([n, c], i) => `<div class="cfband" style="--bc:${c}"><b>${CIRCLES.length - i} · ${n}</b></div>`).join("") + `</div>`; }
+    flat.querySelectorAll("[data-loc]").forEach(b => b.addEventListener("click", () => open(b.dataset.loc)));
+    flat.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" }); };
+
   places_ok = id => !!places[id];
 
   /* ---------- Interaction ---------- */
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
   let downAt = null, hoverId = null, tween = null, selId = null;
-  const pick = e => { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); const hit = ray.intersectObjects(hits, false)[0]; return hit ? hit.object.userData.loc : null; };
+  const pick = e => { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); const hit = ray.intersectObjects(visHits, false)[0]; return hit ? hit.object.userData.loc : null; };
   const el = renderer.domElement;
   const onDown = e => { downAt = [e.clientX, e.clientY]; tween = null; };
   const onUp = e => { if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null; if (moved > 6) return; const id = pick(e); if (id) open(id); };
@@ -792,17 +859,42 @@ export async function initCarte(root, opts = {}) {
   const bRing2 = new THREE.Mesh(new THREE.TorusGeometry(1, .03, 6, 60), neon(0xc9a6ff, 2)); bRing2.rotation.x = Math.PI / 2; beacon.add(bRing2); beacon.visible = false; scene.add(beacon);
   highlight = (id, locked) => { root.querySelectorAll(".clabel.sel").forEach(x => x.classList.remove("sel")); selId = id && places[id] ? id : null; beacon.visible = !!selId;
     if (selId) { if (places[selId].label) places[selId].label.classList.add("sel"); bRing.material.color.set(locked ? 0xff7ac8 : 0xffffff).multiplyScalar(2); } };
-  const VIEW = { table: [V(0, 62, 100), V(0, -2, 0)], sup: [V(0, TOPY + 40, 115), V(0, TOPY, 0)], inf: [V(0, BOTY - 25, 105), V(0, BOTY, 0)] };
-  root.querySelector(".chome").addEventListener("click", () => { goCam(...VIEW.table); closeP(); });
-  root.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { goCam(...VIEW[b.dataset.view]); sfx("whoosh", 0, 1, .6); }));
+  const CR = { univ: ["univ", "Univers"], sup: ["sup", "Strate supérieure"], mid: ["mid", "Le grand tout"], inf: ["inf", "Strate inférieure"], magixia: ["magixia", "Magixia"], hell: ["hell", "Suprême Hell"] };
+  const VIEWS = {
+    univ: { cam: V(0, 34, 150), tgt: V(0, 0, 0), crumb: ["univ"] }, sup: { cam: V(0, TOPY + 45, 120), tgt: V(0, TOPY, 0), crumb: ["univ", "sup"] },
+    mid: { cam: V(0, 62, 100), tgt: V(0, -2, 0), crumb: ["univ", "mid"] }, inf: { cam: V(0, BOTY + 35, 95), tgt: V(0, BOTY, 0), crumb: ["univ", "inf"] },
+    magixia: { cam: V(0, 10, 46), tgt: V(0, 0, 0), crumb: ["univ", "mid", "magixia"], flat: true }, hell: { cam: V(0, 20, 66), tgt: V(0, 8, 0), crumb: ["univ", "mid", "hell"], flat: true }
+  };
+  for (const id in places) if (!places[id].view) places[id].view = (places[id].group && viewOf(places[id].group)) || "mid";
+  const l2d = []; scene.traverse(o => { if (o.isCSS2DObject) l2d.push(o); });
+  let curView = null, flatOn = false, visHits = hits;
+  const tools = root.querySelector(".ctools"); tools.querySelectorAll(".chome, [data-view]").forEach(b => b.remove());
+  const crumbEl = document.createElement("span"); crumbEl.className = "ccrumb"; tools.appendChild(crumbEl);
+  const flatBtn = document.createElement("button"); flatBtn.type = "button"; flatBtn.className = "cflatbtn"; tools.appendChild(flatBtn);
+  const renderTools = () => { const V0 = VIEWS[curView];
+    crumbEl.innerHTML = V0.crumb.map((k, i) => i === V0.crumb.length - 1 ? `<b>${CR[k][1]}</b>` : `<button type="button" data-goview="${k}">${CR[k][1]}</button>`).join('<i>›</i>');
+    flatBtn.hidden = !V0.flat; flatBtn.textContent = flatOn ? "🌐 Vue 3D" : "🗺️ Vue plate"; };
+  crumbEl.addEventListener("click", e => { const b = e.target.closest("[data-goview]"); if (b) setView(b.dataset.goview); });
+  flatBtn.addEventListener("click", () => { flatOn = !flatOn; flat.hidden = !flatOn; root.classList.toggle("flat-on", flatOn); if (flatOn) buildFlat(curView); renderTools(); sfx("card", 0, 1.1); });
+  const setView = (v, instant) => { if (!VIEWS[v]) return; if (v === curView && !instant) return; curView = v;
+    Object.entries(GROUPS).forEach(([k, g]) => g.visible = k === v);
+    l2d.forEach(o => { o.visible = viewOf(o) === v; if (!o.visible) o.element.style.display = "none"; });
+    visHits = hits.filter(h => viewOf(h) === v);
+    flatOn = false; flat.hidden = true; root.classList.remove("flat-on"); highlight(null);
+    const V0 = VIEWS[v];
+    if (instant) { camera.position.copy(V0.cam); controls.target.copy(V0.tgt); tween = null; } else { goCam(V0.cam.clone(), V0.tgt.clone(), 1500); sfx("whoosh", 0, 1, .6); }
+    host.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
+    renderTools(); };
+  setViewRef = setView; curViewRef = () => curView;
 
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h); labels.setSize(w, h); composer.setSize(w, h); bloom.setSize(w / 2, h / 2); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
   const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   let raf = 0, last = performance.now(), alive = true;
   // arrivée : la caméra descend depuis la strate supérieure, passe les Anords et se pose au-dessus de la table
-  camera.position.set(0, 260, 260); controls.target.set(0, TOPY, 0);
-  tween = { t0: performance.now(), d: 3600, fromP: V(0, 260, 260), toP: VIEW.table[0].clone(), fromT: V(0, TOPY, 0), toT: VIEW.table[1].clone() };
+  setView("univ", true);
+  camera.position.set(0, 220, 420); controls.target.set(0, 0, 0);
+  tween = { t0: performance.now(), d: 3200, fromP: V(0, 220, 420), toP: VIEWS.univ.cam.clone(), fromT: V(0, 0, 0), toT: VIEWS.univ.tgt.clone() };
   const tmpW = V(0, 0, 0);
   const frame = now => { if (!alive) return; raf = requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.05, (now - last) / 1000)), t = now / 1000; last = now;
     anims.forEach(f => f(t, dt));
