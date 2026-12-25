@@ -179,8 +179,33 @@ CHAPS.forEach(([id, , go, t]) => { LOC[id] = { t, k: "Tome 1", go }; });
 LOC.penacony = { t: "Penacony", k: "Planète horlogère",
   h: "<p>Une planète couleur bronze, aux allures d'horlogerie, un peu plus loin que Magixia.</p><p>C'est là que se déroule le chapitre IV du tome 1, Infinity War.</p>" };
 
+
+/* Personnages : où on les trouve sur la carte, et quelle fiche s'ouvre */
+const CHARS = [
+  ["c-shadow", "Shadow", ["fybilis-perso-shadow"], "Suprême Hell · roi des enfers"], ["c-lya", "Lya", ["fybilis-perso-lya"], "Paradis · l'Iridésante"],
+  ["c-fubuki", "Fubuki", ["fybilis-perso-fubuki"], "Penacony"], ["c-bloom", "Bloom", ["fybilis-perso-bloom"], "Magixia"], ["c-ocillia", "Ocillia", ["fybilis-perso-ocillia"], "Magixia"],
+  ["c-anna", "Anna", ["fybilis-perso-anna"], "Dimension éthérée"], ["c-darcie", "Darcie", ["persos-darcie"], "Magixia · face cachée"], ["c-lygus", "Lygus", ["persos-lygus"], "Laboratoire de Möbius"],
+  ["c-ombres", "Les Ombres", ["persos-ombres"], "Célestia"], ["c-dragons", "Dragons primordiaux", ["persos-dragons"], "Magixia"], ["c-rin", "Rin et son équipe", ["persos-rin"], "Terre"],
+  ["c-elio", "Elio", ["persos-elio"], "Son vaisseau, près de la voie scellée"], ["c-himeko", "Himeko", ["persos-himeko"], "Astral Express"],
+  ["c-wojira", "Wojïra", ["persos-leviathans"], "Magixia · les océans"], ["c-skirk", "Skirk", ["persos-leviathans"], "L'Abîme"], ["c-fleur", "Fleur de Lys", ["persos-leviathans"], "L'autre Terre · Wulling"],
+  ["c-mavuika", "Mavuika", ["persos-mavuika"], "Natlan, sur Magixia"], ["c-cyrene", "Cyrène", ["persos-cyrene"], "Magixia"], ["c-cipher", "Cipher", ["persos-cipher"], "Magixia"], ["c-yaoguang", "Yao Guang", ["persos-yaoguang"], "Magixia"],
+  ["c-archelino", "Archelino", ["persos-archelino"], "Magixia"], ["c-evanescia", "Evanescia", ["persos-evanescia"], "Magixia"], ["c-nanook", "Nanook", ["persos-nanook"], "Voie de la Destruction"]
+];
+CHARS.forEach(([id, n, secs, where]) => { LOC[id] = { t: n, k: "Personnage · " + where, secs }; });
+const OVERLORDS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].map(n => "fybilis-t0-p" + n);
+LOC["c-overlords"] = { t: "Les Overlords", k: "Hell Tower · Tome 0", overlords: true };
+Object.assign(LOC, {
+  terre: { t: "La Terre", k: "Petite planète", h: "<p>Une planète Terre, bien plus petite que Magixia.</p><p>Rin Toshaka et son équipe s'y trouvent.</p>" },
+  terre2: { t: "L'autre Terre", k: "Wulling", h: "<p>Une autre Terre, où un pays appelé <b>Wulling</b> a pris la place de la Chine et empiète un peu sur ses voisins.</p><p>Fleur de Lys, le Léviathan de l'espoir, s'y trouve.</p>" },
+  abime: { t: "L'Abîme", k: "Une faille violette", h: "<p>Une faille violette ouverte dans le grand tout : l'Abîme.</p><p>Skirk, le Léviathan de l'Abîme, s'y trouve.</p>" },
+  labo: { t: "Le laboratoire de Lygus", k: "Ruban de Möbius", h: "<p>Un laboratoire spatial en forme de ruban de Möbius : un anneau qui n'a qu'une seule face. C'est là que se trouve Lygus.</p>" },
+  elio: { t: "Le vaisseau d'Elio", k: "Strate supérieure", h: "<p>Un vaisseau spatial qui croise non loin de la voie scellée.</p><p>Elio s'y trouve.</p>" },
+  natlan: { t: "Natlan", k: "Un pays de Magixia", h: "<p>Un pays de Magixia, pas très grand, qui ressemble un peu à l'Afrique quand on le voit depuis l'espace.</p><p>Mavuika s'y trouve.</p>" }
+});
+
 const LEGEND = [
   ["Sous le verre : le grand tout", ["magixia", "paradis", "hell", "mort", "celestia", "prison", "etheree", "ombre", "limbes", "xianzhou", "express", "manalignes", "source"]],
+  ["Autres lieux", ["natlan", "terre", "terre2", "abime", "labo", "elio"]],
   ["Le tome 1 sur la carte", ["chap1", "chap2", "chap3", "chap5", "penacony", "chap4"]],
   ["Les strates", ["sup", "inf", "codexlink", "humatas"]]
 ];
@@ -189,6 +214,7 @@ const CODEX_URL = "https://grandpatronluigi.github.io/carte.html";
 /* ---------- Scène ---------- */
 export async function initCarte(root, opts = {}) {
   const SFX = opts.SFX || {};
+  const SEC = {}; try { Object.values(opts.DATA).forEach(u => u.groups.forEach(g => g.sections.forEach(x => SEC[x.id] = x))); } catch (e) {}
   const T0SEC = {}; try { (opts.DATA.fybilis.groups.find(g => g.id === "fybilis-tome-0") || opts.DATA.fybilis.groups[0]).sections.forEach(x => T0SEC[x.id] = x); } catch (e) {}
   const sfx = (fn, ...a) => { try { SFX[fn] && SFX[fn](...a); } catch (e) {} };
   const panel = root.querySelector(".cpanel"), pbody = panel.querySelector(".cpbody");
@@ -198,27 +224,43 @@ export async function initCarte(root, opts = {}) {
 
   // Liste des lieux (marche même sans 3D)
   list.innerHTML = LEGEND.map(([g, ids]) => `<p class="clg">${g}</p>` + ids.map(id => `<button type="button" data-loc="${id}">${LOC[id].locked ? "🔒 " : ""}${LOC[id].t}</button>`).join("")).join("")
+    + `<p class="clg">Les personnages</p>` + CHARS.map(([id, n]) => `<button type="button" data-loc="${id}">👤 ${n}</button>`).join("") + `<button type="button" data-loc="c-overlords">👑 Les Overlords (Hell Tower)</button>`
     + `<p class="clg">Strate supérieure : les Anords</p><div class="cvoies"><button type="button" data-loc="voies" class="wide">L'anneau des voies</button>` + VOIES.map(v => `<button type="button" data-loc="voie-${v.id}" style="--vc:${v.c}">${v.locked ? "🔒 ???" : v.n}</button>`).join("") + "</div>"
     + `<p class="clg">Archives</p>` + Object.entries(ARCH).map(([k, a]) => `<button type="button" data-arch="${k}">📜 ${a.t}</button>`).join("");
   const open = (id, isArch) => {
     const d = isArch ? ARCH[id] : LOC[id]; if (!d) return;
     if (d.link) { if (flyTo) flyTo(id); openLink(d.link); return; }
     if (d.go) { sfx("whoosh", 0, .7, .6); sfx("card", .2, 1.2); location.hash = d.go; return; }
+    if (d.secs || d.overlords) {
+      let body = "";
+      if (d.overlords) body = `<p>Les Overlords sont des êtres d'énergie cosmique. Tous se trouvent dans la Hell Tower. Touche un nom pour ouvrir sa fiche complète.</p><div class="cmore">${OVERLORDS.map(pid => SEC[pid] ? `<button type="button" class="cmbtn" data-open="ov:${pid}">${SEC[pid].title}</button>` : "").join("")}</div>`;
+      else body = d.secs.map(sid => { const x = SEC[sid]; if (!x) return ""; return x.locked ? LOCKED_HTML : x.html; }).join("") + d.secs.map(sid => SEC[sid] && !SEC[sid].locked ? `<p><a class="ct0go" href="#${sid}">Ouvrir sa page sur le site →</a></p>` : "").join("");
+      showPanel(d, body, id); return;
+    }
     const t0 = (T0MAP[id] || []).map(pid => T0SEC[pid]).filter(Boolean);
     const links = (MORE[id] || []).filter(([h]) => !t0.some(x => x.id === h));
     const more = links.length ? `<div class="cmore"><p class="cmk">📖 Pour aller plus loin sur le site</p>${links.map(([h, l]) => `<a href="#${h}">${l} →</a>`).join("")}</div>` : "";
     const t0html = t0.length ? `<h4>Tome 0 · en entier ${T0}</h4>` + t0.map(x => `<details class="ct0"><summary>${x.title}</summary><div class="ct0b">${x.html}</div><a class="ct0go" href="#${x.id}">Ouvrir la page →</a></details>`).join("") : "";
-    pbody.innerHTML = `<p class="cpk">${d.k || ""}</p><h2>${d.t}</h2>` + (d.locked ? LOCKED_HTML : more + d.h + t0html);
+    showPanel(d, d.locked ? LOCKED_HTML : more + d.h + t0html, id); };
+  const openOverlord = pid => { const x = SEC[pid]; if (!x) return; const secs = pid === "fybilis-t0-p8" ? [pid, ...[42, 43, 44, 45, 46, 47, 48, 49].map(n => "fybilis-t0-p" + n)] : [pid];
+    const body = `<p><button type="button" class="cmbtn back" data-open="c-overlords">← Tous les Overlords</button></p>` + secs.map((sid, i) => SEC[sid] ? (i ? `<h4>${SEC[sid].title}</h4>` : "") + SEC[sid].html : "").join("") + `<p><a class="ct0go" href="#${pid}">Ouvrir sa page sur le site →</a></p>`;
+    showPanel({ t: x.title, k: "Overlord · Hell Tower · Tome 0" }, body, "c-overlords"); };
+  const showPanel = (d, body, id) => {
+    pbody.innerHTML = `<p class="cpk">${d.k || ""}</p><h2>${d.t}</h2>` + body;
     pbody.querySelectorAll("details.ct0").forEach(dt => dt.addEventListener("toggle", () => { if (dt.open) sfx("card", 0, .8); }));
+    finishOpen(d, id); };
+  const finishOpen = (d, id) => {
     panel.hidden = false; panel.scrollTop = 0; root.classList.add("has-panel"); document.body.classList.add("carte-panel");
     panel.animate([{ opacity: 0, transform: "translateX(24px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.3,1)" });
     pbody.querySelectorAll("h4, p, li, .ctbl").forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: Math.min(i, 14) * 30, fill: "both", easing: "ease-out" }));
     list.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.loc === id || b.dataset.arch === id));
     if (d.locked) { sfx("chains", 0, 1.2, .9); sfx("thud", .6, .9); } else sfx("card", 0, 1);
-    if (!isArch && flyTo) flyTo(id);
-    if (highlight) highlight(isArch ? null : id, !!d.locked);
+    if (flyTo && places_ok(id)) flyTo(id);
+    if (highlight) highlight(places_ok(id) ? id : null, !!d.locked);
     root.classList.remove("list-open");
   };
+  let places_ok = () => false;
+  pbody.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b) return; const v = b.dataset.open; if (v.startsWith("ov:")) openOverlord(v.slice(3)); else open(v); });
   list.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.arch) open(b.dataset.arch, true); else open(b.dataset.loc); });
   const closeP = () => { panel.hidden = true; root.classList.remove("has-panel"); document.body.classList.remove("carte-panel"); list.querySelectorAll("button.on").forEach(b => b.classList.remove("on")); if (highlight) highlight(null); };
   panel.querySelector(".cpclose").addEventListener("click", closeP);
@@ -319,18 +361,22 @@ export async function initCarte(root, opts = {}) {
     anims.push((t, dt) => { shineTex.offset.x = (t * .08) % 1; gems.forEach((g, i) => { g.rotation.y = t + i; g.position.y = GLASS + 2.2 + Math.sin(t * 1.4 + i) * .3; }); dust.rotation.y = Math.sin(t * .05) * .02; }); }
 
   /* ===== Magixia, son Paradis au-dessus, sa Suprême Hell en dessous, le Styx qui l'enlace ===== */
-  const MAG = V(0, 0, 0);
+  const MAG = V(0, 0, 0); let magPlanet = null;
+  const NATLAN = [.30, .56], uvPos = (fx, fy, r) => V(-Math.cos(2 * Math.PI * fx) * Math.sin(Math.PI * fy), Math.cos(Math.PI * fy), Math.sin(2 * Math.PI * fx) * Math.sin(Math.PI * fy)).multiplyScalar(r);
+  const AFRICA = [[-.5, -.9], [.1, -1], [.5, -.8], [.8, -.4], [.6, 0], [.4, .3], [.3, .8], [0, 1], [-.2, .6], [-.3, .1], [-.8, -.2], [-.9, -.6]];
   { const G = new THREE.Group();
     const map = tex(1024, 512, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#f3a6d6"); gr.addColorStop(.5, "#7fb2ff"); gr.addColorStop(1, "#e59ad8"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? "40,140,255" : "120,240,255"},${R(.1, .3)})`; g.beginPath(); g.arc(R(0, w), R(0, h), R(4, 26), 0, 7); g.fill(); }
       for (let i = 0; i < 26; i++) { const x = R(0, w), y = R(h * .15, h * .85); g.fillStyle = `rgba(${R(200, 255) | 0},${R(140, 190) | 0},${R(200, 240) | 0},.9)`; g.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28, rr = R(18, 70); g.lineTo(x + Math.cos(a) * rr * 1.6, y + Math.sin(a) * rr); } g.fill(); }
-      for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(255,255,255,${R(.2, .9)})`; g.fillRect(R(0, w), R(0, h), 1.5, 1.5); } });
+      for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(255,255,255,${R(.2, .9)})`; g.fillRect(R(0, w), R(0, h), 1.5, 1.5); }
+      const nx = NATLAN[0] * w, ny = NATLAN[1] * h; g.fillStyle = "#e0743a"; g.strokeStyle = "#ffd08a"; g.lineWidth = 2; g.beginPath(); AFRICA.forEach(([x, y], i) => i ? g.lineTo(nx + x * 34, ny + y * 44) : g.moveTo(nx + x * 34, ny + y * 44)); g.closePath(); g.fill(); g.stroke(); });
     const em = tex(1024, 512, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+      { const nx = NATLAN[0] * w, ny = NATLAN[1] * h; g.fillStyle = "rgba(255,120,40,.55)"; g.beginPath(); AFRICA.forEach(([x, y], i) => i ? g.lineTo(nx + x * 34, ny + y * 44) : g.moveTo(nx + x * 34, ny + y * 44)); g.closePath(); g.fill(); }
       for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? "120,230,255" : "255,150,230"},${R(.2, .9)})`; g.fillRect(R(0, w), R(0, h), R(1, 2.5), R(1, 2.5)); }
       for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(255,210,120,${R(.4, 1)})`; g.fillRect(R(w * .55, w * .72), R(h * .38, h * .6), 1.6, 1.6); } });
     const pm = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: .7, roughness: .45, metalness: .15 });
-    const planet = new THREE.Mesh(new THREE.SphereGeometry(6, 64, 48), pm); G.add(planet);
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(6, 64, 48), pm); G.add(planet); magPlanet = planet;
     const cloudT = tex(1024, 512, (g, w, h) => { for (let i = 0; i < 260; i++) { const x = R(0, w), y = R(h * .1, h * .9), r = R(10, 40); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(255,255,255,.3)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } });
     const clouds = new THREE.Mesh(new THREE.SphereGeometry(6.12, 48, 32), new THREE.MeshStandardMaterial({ map: cloudT, transparent: true, depthWrite: false, roughness: 1 })); G.add(clouds);
     const atm = new THREE.Mesh(new THREE.SphereGeometry(6.6, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
@@ -488,7 +534,7 @@ export async function initCarte(root, opts = {}) {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.1, 6), neon(0xffd27a, 1.6)); stem.position.y = .55; pin.add(stem);
     const head = new THREE.Mesh(new THREE.OctahedronGeometry(.22), neon(0xffe7a8, 2.2)); head.position.y = 1.2; pin.add(head); G.add(pin);
     anims.push((t, dt) => { body.rotation.y += dt * .08; g1.rotation.z += dt * .25; g2.rotation.z -= dt * .18; mh.rotation.z = -t * .8; hh.rotation.z = -t * .067; head.rotation.y = t * 2; });
-    place("penacony", G, V(-20, 10, 26), 18, 4, "Penacony");
+    G.scale.setScalar(.55); place("penacony", G, V(-20, 10, 26), 12, 2.6, "Penacony", "", { labelAt: V(0, 7.5, 0) });
     const hit = new THREE.Mesh(new THREE.SphereGeometry(.7, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.2; hit.userData.loc = "chap4"; pin.add(hit); hits.push(hit);
     const d = document.createElement("button"); d.type = "button"; d.className = "clabel chap"; d.textContent = "Ch. IV"; d.addEventListener("click", ev => { ev.stopPropagation(); open("chap4"); });
     const l = new CSS2DObject(d); l.position.y = 1.75; pin.add(l); places.chap4 = { pos: pin.getWorldPosition(V(0, 0, 0)), dist: 12, group: pin, label: d, far: 90, hover: 0 }; }
@@ -644,6 +690,90 @@ export async function initCarte(root, opts = {}) {
     addSprite(C, 0x5ee7ff, 14, .35);
     anims.push((t, dt) => { const ang = a + orbit.rotation.y; C.position.set(Math.cos(ang) * 34, BOTY + Math.sin(t) * .5, Math.sin(ang) * 34); places.codexlink.pos.copy(C.position); cw.rotation.y += dt * .4; cr.rotation.z += dt * .5; cr2.rotation.y += dt * .7; });
     place("codexlink", C, V(Math.cos(a) * 34, BOTY, Math.sin(a) * 34), 16, 4.6, "Monde du Codex Infinitum ↗", "link", { far: 400 }); places.codexlink.moving = true; }
+
+
+  /* ===== La Terre (petite) — Rin et son équipe ===== */
+  const earthTex = (wulling) => tex(512, 256, (g, w, h) => { g.fillStyle = "#1d4f9a"; g.fillRect(0, 0, w, h);
+    const land = [[.14, .3, 50, 40], [.2, .55, 30, 55], [.5, .28, 40, 30], [.52, .55, 35, 50], [.72, .3, 80, 40], [.82, .68, 30, 22], [.3, .1, 70, 14], [.5, .92, 200, 14]];
+    land.forEach(([x, y, rx, ry]) => { g.fillStyle = Math.random() < .5 ? "#3f8a3a" : "#8a7a45"; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28, r = R(.75, 1.15); g.lineTo(x * w + Math.cos(a) * rx * r, y * h + Math.sin(a) * ry * r); } g.fill(); });
+    if (wulling) { g.fillStyle = "#c8382a"; g.strokeStyle = "#ffd86b"; g.lineWidth = 2.5; g.beginPath(); for (let k = 0; k < 18; k++) { const a = k / 18 * 6.28, r = R(.85, 1.1); g.lineTo(.76 * w + Math.cos(a) * 46 * r, .34 * h + Math.sin(a) * 26 * r); } g.closePath(); g.fill(); g.stroke(); }
+    for (let i = 0; i < 70; i++) { const x = R(0, w), y = R(0, h), r = R(6, 18), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(255,255,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } });
+  const makeEarth = (wulling, rad) => { const G = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(rad, 40, 28), new THREE.MeshStandardMaterial({ map: earthTex(wulling), roughness: .6 })); G.add(body);
+    G.add(new THREE.Mesh(new THREE.SphereGeometry(rad * 1.08, 32, 24), new THREE.MeshBasicMaterial({ color: 0x7fb8ff, transparent: true, opacity: .14, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(rad * .27, 16, 12), std(0xcfcfd6, { roughness: 1 })); const mo = new THREE.Group(); moon.position.x = rad * 2.2; mo.add(moon); G.add(mo);
+    anims.push((t, dt) => { body.rotation.y += dt * .15; mo.rotation.y += dt * .4; }); return [G, body]; };
+  { const [G] = makeEarth(false, 1.5); place("terre", G, V(26, 10, 8), 9, 2, "Terre"); }
+  { const [G, body] = makeEarth(true, 1.6); place("terre2", G, V(-28, 14, 4), 9, 2.1, "Autre Terre"); places.terre2.body = body; }
+
+  /* ===== L'Abîme : une faille violette ===== */
+  { const G = new THREE.Group(), sh = new THREE.Shape(); const pts = []; for (let k = 0; k <= 12; k++) { const y = -5 + k * 10 / 12; pts.push([R(.2, .9) * Math.sin(k / 12 * Math.PI) + R(-.3, .3), y]); }
+    sh.moveTo(0, -5.4); pts.forEach(([x, y]) => sh.lineTo(x, y)); sh.lineTo(0, 5.4); [...pts].reverse().forEach(([x, y]) => sh.lineTo(-x * R(.7, 1.1) - .1, y)); sh.closePath();
+    const rift = new THREE.Mesh(new THREE.ShapeGeometry(sh), neon(0xb14bff, 1.8)); rift.material.side = THREE.DoubleSide; G.add(rift);
+    const core = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: 0x0a0014, side: THREE.DoubleSide })); core.scale.set(.55, .92, 1); core.position.z = .02; G.add(core);
+    addSprite(G, 0xb14bff, 16, .35);
+    const motes = []; for (let i = 0; i < 40; i++) { const m = sprite(0xd9a8ff, R(.2, .5), .9); G.add(m); motes.push([m, R(0, 6.28), R(0, 1), R(-5, 5)]); }
+    anims.push((t, dt) => { rift.scale.x = 1 + .12 * Math.sin(t * 2.3); motes.forEach(m => { m[2] -= dt * .4; if (m[2] < 0) m[2] = 1; const r = m[2] * 7; m[0].position.set(Math.cos(m[1]) * r, m[3] * (.4 + m[2] * .6), Math.sin(m[1]) * r * .6); m[0].material.opacity = 1 - m[2] * .7; }); G.rotation.y = Math.sin(t * .2) * .4; });
+    place("abime", G, V(14, -12, -32), 16, 5, "L'Abîme"); }
+
+  /* ===== Le laboratoire de Lygus : un ruban de Möbius ===== */
+  { const G = new THREE.Group(), RR = 4, Wd = 1.1, N = 120, M = 8, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= N; i++) { const u = i / N * Math.PI * 2; for (let j = 0; j <= M; j++) { const v = (j / M - .5) * 2 * Wd; pos.push((RR + v * Math.cos(u / 2)) * Math.cos(u), v * Math.sin(u / 2), (RR + v * Math.cos(u / 2)) * Math.sin(u)); uv.push(i / N, j / M); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const panel = tex(512, 64, (g, w, h) => { g.fillStyle = "#c9d3e6"; g.fillRect(0, 0, w, h); g.fillStyle = "#11182a"; for (let x = 4; x < w; x += 16) { g.fillRect(x, 8, 10, 14); g.fillRect(x, 42, 10, 14); } g.fillStyle = "#5ee7ff"; g.fillRect(0, 30, w, 4); });
+    panel.wrapS = THREE.RepeatWrapping; panel.repeat.set(6, 1);
+    const band = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: panel, emissiveMap: panel, emissive: 0x5ee7ff, emissiveIntensity: .35, metalness: .7, roughness: .3, side: THREE.DoubleSide })); G.add(band);
+    const arms = []; for (let k = 0; k < 4; k++) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, RR * 2, 6), std(0x8a93a8, { metalness: .9 })); arm.rotation.z = Math.PI / 2; arm.rotation.y = k * Math.PI / 4; G.add(arm); arms.push(arm); }
+    const hub = new THREE.Mesh(new THREE.IcosahedronGeometry(.7, 0), neon(0x5ee7ff, 1.6)); G.add(hub); addSprite(G, 0x5ee7ff, 8, .3);
+    anims.push((t, dt) => { G.rotation.y += dt * .15; hub.rotation.x += dt; panel.offset.x -= dt * .05; });
+    place("labo", G, V(-52, 2, 2), 16, 5.5, "Laboratoire de Lygus"); }
+
+  /* ===== Le vaisseau d'Elio, près de la voie scellée (strate supérieure) ===== */
+  { const fa = (VOIES.length - 1) / VOIES.length * 6.28 + Math.PI / 2, base = V(Math.cos(fa) * (RING + 9), TOPY + 3, Math.sin(fa) * (RING + 9));
+    const G = new THREE.Group(), ship = new THREE.Group();
+    const hullM = std(0xe6e8ef, { metalness: .7, roughness: .25 }), dark = std(0x23263a, { metalness: .8, roughness: .3 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.5, 2.4, 6, 16), hullM); body.rotation.z = Math.PI / 2; ship.add(body);
+    const cock = new THREE.Mesh(new THREE.SphereGeometry(.42, 16, 10, 0, 6.28, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: 0x5ee7ff, emissiveIntensity: .5, metalness: .2, roughness: .1 })); cock.position.set(.9, .3, 0); ship.add(cock);
+    [-1, 1].forEach(sd => { const wing = new THREE.Mesh(new THREE.BoxGeometry(1.4, .08, 1.6), dark); wing.position.set(-.3, -.1, sd * .9); wing.rotation.y = sd * -.35; ship.add(wing);
+      const eng = new THREE.Mesh(new THREE.CylinderGeometry(.2, .25, .6, 12), dark); eng.rotation.z = Math.PI / 2; eng.position.set(-1.6, 0, sd * .45); ship.add(eng); addSprite(ship, 0x7fb8ff, 1.4, .9, -2, 0, sd * .45); });
+    G.add(ship);
+    anims.push((t) => { const a = t * .25; ship.position.set(Math.cos(a) * 3, Math.sin(t) * .4, Math.sin(a) * 3); ship.rotation.y = -a - Math.PI / 2; ship.rotation.z = Math.sin(t * 1.3) * .15; places.elio.pos.copy(G.position).add(ship.position); });
+    place("elio", G, base, 12, 1, "Vaisseau d'Elio", "", { far: 160 }); places.elio.moving = true; places.elio.track = ship; }
+
+  /* ===== Les personnages, à leurs places ===== */
+  const persoMarkers = [];
+  const marker = (id, parent, local, label, far = 70) => {
+    const g = new THREE.Group(); g.position.copy(local); parent.add(g);
+    const dot = new THREE.Mesh(new THREE.OctahedronGeometry(.18), neon(0xffd27a, 2)); g.add(dot); addSprite(g, 0xffd27a, 1.3, .7);
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(.8, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hit.userData.loc = id; g.add(hit); hits.push(hit);
+    const d = document.createElement("button"); d.type = "button"; d.className = "clabel perso"; d.textContent = label; d.addEventListener("click", ev => { ev.stopPropagation(); open(id); });
+    const l = new CSS2DObject(d); l.position.y = .55; g.add(l);
+    places[id] = { pos: g.getWorldPosition(V(0, 0, 0)), dist: 10, group: g, label: d, far, hover: 0, moving: true };
+    persoMarkers.push([g, dot, id]); return g; };
+  const onMag = (id, fx, fy, label, stack = 0) => { const p = uvPos(fx, fy, 6.05), n = p.clone().normalize(); const g = marker(id, magPlanet, p.add(n.clone().multiplyScalar(.3 + stack * .55)), label, 55); };
+  if (magPlanet) {
+    onMag("c-bloom", .62, .42, "Bloom"); onMag("c-ocillia", .64, .45, "Ocillia", 1);
+    onMag("c-dragons", .85, .30, "Dragons primordiaux"); onMag("c-wojira", .12, .66, "Wojïra");
+    onMag("c-darcie", .97, .78, "Darcie");
+    onMag("c-mavuika", NATLAN[0], NATLAN[1], "Mavuika"); marker("natlan", magPlanet, uvPos(NATLAN[0] + .045, NATLAN[1] + .03, 6.4), "Natlan", 55).children[0].visible = false;
+    onMag("c-cyrene", .70, .62, "Cyrène"); onMag("c-cipher", .70, .62, "Cipher", 1); onMag("c-yaoguang", .70, .62, "Yao Guang", 2);
+    onMag("c-archelino", .45, .25, "Archelino"); onMag("c-evanescia", .45, .25, "Evanescia", 1);
+  }
+  marker("c-shadow", places.hell.group, V(0, -2.6, 0), "Shadow", 80);
+  marker("c-overlords", places.hell.group, V(3.4, -8.4, 0), "👑 Les Overlords", 80);
+  marker("c-lya", places.paradis.group, V(0, 3.6, 0), "Lya", 80);
+  marker("c-anna", places.etheree.group, V(0, -6.2, 1.2), "Anna", 80);
+  marker("c-ombres", places.celestia.group, V(0, 5, 0), "Les Ombres", 80);
+  marker("c-fubuki", places.penacony.group, V(0, 5.2, 0), "Fubuki", 70);
+  marker("c-rin", places.terre.group, V(0, 2.2, 0), "Rin et son équipe", 70);
+  marker("c-fleur", places.terre2.body, uvPos(.76, .34, 1.75), "Fleur de Lys", 70);
+  marker("c-skirk", places.abime.group, V(0, 6, 0), "Skirk", 80);
+  marker("c-lygus", places.labo.group, V(0, 2.2, 0), "Lygus", 80);
+  marker("c-elio", places.elio.track, V(0, 1.2, 0), "Elio", 140);
+  marker("c-himeko", places.express.group, V(0, 3.2, 0), "Himeko", 120);
+  marker("c-nanook", places["voie-destruction"].group, V(0, 6.6, 0), "Nanook", 140);
+  anims.push(t => persoMarkers.forEach(([g, dot, id], i) => { dot.rotation.y = t * 2 + i; g.getWorldPosition(places[id].pos); }));
+  places_ok = id => !!places[id];
 
   /* ---------- Interaction ---------- */
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
