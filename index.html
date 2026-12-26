@@ -463,6 +463,7 @@ body.carte-on { overflow-x: hidden; }
 .cfhell { width: min(100%, 760px); display: grid; gap: 6px; }
 .cfhell .cfpin { position: static; transform: none; margin: 3px; } .cfhell .cfpin::after { display: none; } .cfhell .cfpin:hover { transform: scale(1.05); }
 .cfband { padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--bc, #888) 22%, #0b0912); border-left: 5px solid var(--bc, #888); font-family: var(--ui); letter-spacing: .08em; text-transform: uppercase; font-size: 13px; color: #fff; }
+button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; border-top: 0; border-right: 0; border-bottom: 0; transition: filter .15s, transform .15s; } button.cfband:hover { filter: brightness(1.3); transform: translateX(3px); }
 .cfband.roi { --bc: #e8e8f0; } .cfband.roi div { margin-top: 6px; text-transform: none; letter-spacing: 0; }
 .carte.flat-on .clabels { display: none; }
 @media (max-width: 760px) { .cflat { padding: 150px 8px 8px 8px; } .carte.has-panel .cflat { padding-right: 8px; } }
