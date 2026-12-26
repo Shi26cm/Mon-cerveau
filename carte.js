@@ -378,7 +378,19 @@ export async function initCarte(root, opts = {}) {
     return group;
   };
 
-  /* Hors du grand tout, il n'y a rien : pas d'étoiles dans le ciel. */
+  /* Le ciel de la strate du milieu : étoiles et galaxies lointaines (hors de la strate du milieu, il n'y a rien) */
+  const SKY = new THREE.Group(); SKY.visible = false; scene.add(SKY);
+  { const N = 6000, p = new Float32Array(N * 3), c = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const u = R(-1, 1), a = R(0, 6.28), r = R(600, 900), q = Math.sqrt(1 - u * u); p.set([r * q * Math.cos(a), r * u, r * q * Math.sin(a)], i * 3);
+      const k = R(.45, 1.4), pal = [[1, 1, 1], [.6, .85, 1], [1, .75, .95], [.9, .8, 1], [1, .9, .7]][i % 5]; c.set(pal.map(v => v * k), i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+    SKY.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.8, vertexColors: true, fog: false, toneMapped: false, sizeAttenuation: true })));
+    const gtex = (hue) => tex(256, 256, (g2, w) => { g2.translate(w / 2, w / 2); g2.globalCompositeOperation = "lighter"; const core = g2.createRadialGradient(0, 0, 0, 0, 0, 40); core.addColorStop(0, `hsla(${hue + 30},100%,92%,.9)`); core.addColorStop(1, `hsla(${hue},80%,60%,0)`); g2.fillStyle = core; g2.fillRect(-128, -128, 256, 256);
+      for (let i = 0; i < 1400; i++) { const d = Math.pow(Math.random(), .7) * 120, a = d * .05 + (i % 2) * 3.14 + R(-.35, .35); g2.fillStyle = `hsla(${hue + R(-30, 30)},90%,${R(60, 90)}%,${R(.15, .6)})`; g2.fillRect(Math.cos(a) * d, Math.sin(a) * d * .55, 1.6, 1.6); } });
+    for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: gtex([270, 210, 320, 30, 190][i % 5]), transparent: true, opacity: R(.35, .8), depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, toneMapped: false }));
+      const u = R(-.8, .8), a = R(0, 6.28), r = R(560, 820), q = Math.sqrt(1 - u * u); m.position.set(r * q * Math.cos(a), r * u, r * q * Math.sin(a)); m.lookAt(0, 0, 0); m.rotateZ(R(0, 6.28)); m.scale.setScalar(R(40, 120)); SKY.add(m); }
+    const nb = tex(512, 256, (g2, w, h) => { g2.globalCompositeOperation = "lighter"; for (let i = 0; i < 300; i++) { const x = R(0, w), y = h / 2 + R(-40, 40) + Math.sin(x / w * 6.28) * 30, r = R(10, 50), gr = g2.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${R(120, 200) | 0},${R(80, 140) | 0},255,.08)`); gr.addColorStop(1, "rgba(0,0,0,0)"); g2.fillStyle = gr; g2.fillRect(x - r, y - r, r * 2, r * 2); } });
+    const band = new THREE.Mesh(new THREE.SphereGeometry(880, 48, 24), new THREE.MeshBasicMaterial({ map: nb, transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); band.rotation.z = .5; SKY.add(band); }
+  const SKYV = new Set(["mid", "emus", "magixia", "hell", "paradis", "dim1", "dim2", "dim3"]);
 
   /* ===== Une faille de l'Abîme (réutilisée un peu partout) ===== */
   const riftMesh = (h = 10, glow = 16) => { const G = new THREE.Group(), sh = new THREE.Shape(), pts = []; for (let k = 0; k <= 12; k++) { const y = -h / 2 + k * h / 12; pts.push([R(.2, .9) * h / 10 * Math.sin(k / 12 * Math.PI) + R(-.3, .3) * h / 10, y]); }
@@ -625,7 +637,7 @@ export async function initCarte(root, opts = {}) {
     place("porte-etheree", D, p, 9, .9, "🔒 Porte scellée", "lock", { parent: magPlanet, far: 60, labelAt: V(0, 1, 0) }); }
 
   /* ===== La flotte de l'Alliance Xianzhou, près de Magixia ===== */
-  { const F = new THREE.Group(); F.scale.setScalar(.55); place("xianzhou", F, V(17, 5, 15), 18, 9, "Flotte de Xianzhou", "", { labelAt: V(0, 7, 0), far: 140 });
+  { const F = new THREE.Group(); F.scale.setScalar(.55); place("xianzhou", F, V(17, 5, 15), 18, .01, "Flotte de Xianzhou", "", { labelAt: V(0, 13, 0), hitAt: V(0, 40, 0), far: 140 });
     const makeShip = (deck, trim, s) => { const S = new THREE.Group(); const sh = new THREE.Shape(); sh.moveTo(-3, -.9); sh.quadraticCurveTo(-2.6, 0, -3, .9); sh.lineTo(1.6, 1); sh.quadraticCurveTo(3.4, .6, 4.2, 0); sh.quadraticCurveTo(3.4, -.6, 1.6, -1); sh.closePath();
       const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .9, bevelEnabled: true, bevelSize: .15, bevelThickness: .2, bevelSegments: 2 }), std(0x4a4038, { metalness: .4, roughness: .6 })); hull.rotation.x = -Math.PI / 2; hull.position.y = -.9; S.add(hull);
       const d = new THREE.Mesh(new THREE.ShapeGeometry(sh), std(deck, { roughness: .8 })); d.rotation.x = -Math.PI / 2; d.position.y = .02; S.add(d);
@@ -635,8 +647,8 @@ export async function initCarte(root, opts = {}) {
       const trail = []; for (let k = 0; k < 10; k++) trail.push(addSprite(S, 0x9fe8ff, .8 - k * .06, .6 - k * .05, -3.4 - k * .5, -.4, 0));
       S.scale.setScalar(s); return [S, trail]; };
     const SH = [["luofu", "Luofu", 0x4f8a52, 0xd8c08a, 1.4, V(0, 0, 0)], ["yaoqing", "Yaoqing", 0x8fae4a, 0xe0c060, .85, V(-8, 1.5, -5)], ["zhuming", "Zhuming", 0x4a6fa8, 0xbfd0ff, .85, V(8, 1, -5.5)], ["yuque", "Yuque", 0xe8e2d6, 0xd0d0d0, .75, V(-7, -1.5, 5.5)], ["fanghu", "Fanghu", 0xc9a24f, 0xffd86b, .8, V(7.5, -1, 5.5)]];
-    const ships = SH.map(([id, n, d, tr, s, p], i) => { const [S, trail] = makeShip(d, tr, s); const W = new THREE.Group(); W.add(S); place(id, W, p, 9, 2.6 * s, n, "mini", { parent: F, labelAt: V(0, 2.4, 0), far: 70 }); return [W, trail, i]; });
-    const X = new THREE.Group(); const xu = new THREE.Mesh(new THREE.OctahedronGeometry(.85), neon(0x4f86ff, 1.6)); X.add(xu); addSprite(X, 0x4f86ff, 5, .4); place("xuling", X, V(0, 4.3, -2.5), 8, 1.3, "Xuling", "mini", { parent: F, labelAt: V(0, 1.4, 0), far: 70 });
+    const ships = SH.map(([id, n, d, tr, s, p], i) => { const [S, trail] = makeShip(d, tr, s); const W = new THREE.Group(); W.add(S); place(id, W, p, 9, 2.6 * s, n, "ship", { parent: F, labelAt: V(0, 2.4, 0), far: 120 }); return [W, trail, i]; });
+    const X = new THREE.Group(); const xu = new THREE.Mesh(new THREE.OctahedronGeometry(.85), neon(0x4f86ff, 1.6)); X.add(xu); addSprite(X, 0x4f86ff, 5, .4); place("xuling", X, V(0, 4.3, -2.5), 8, 1.3, "Xuling", "ship", { parent: F, labelAt: V(0, 1.4, 0), far: 120 });
     anims.push((t, dt) => { if (!EMUS.visible) return; ships.forEach(([s, trail, i]) => { s.position.y += Math.sin(t * .7 + i) * dt * .25; trail.forEach((sp, k) => sp.material.opacity = (.6 - k * .05) * (.7 + .3 * Math.sin(t * 8 - k))); }); xu.rotation.y += dt * .8; }); }
 
   /* ===== Le système voisin : Penacony et son soleil orangé ===== */
@@ -737,7 +749,7 @@ export async function initCarte(root, opts = {}) {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(.7, .75, 4, 16), black); b.rotation.x = Math.PI / 2; G.add(b); addSprite(G, 0xffe6aa, 4, .7, 0, .2, 2.4);
     for (let c = 0; c < 2; c++) { const car = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 2.9), black); car.position.z = -3.6 - c * 3.2; G.add(car); const st = new THREE.Mesh(new THREE.BoxGeometry(1.32, .12, 2.92), gold); st.position.set(0, -.3, -3.6 - c * 3.2); G.add(st); }
     G.scale.setScalar(.45); let u = .3;
-    place("express-hum", G, cv.getPointAt(u), 12, 2, "Astral Express", "mini", { labelAt: V(0, 3, 0), far: 160 }); places["express-hum"].moving = true;
+    place("express-hum", G, cv.getPointAt(u), 12, 2, "Astral Express", "ship", { labelAt: V(0, 3, 0), far: 160 }); places["express-hum"].moving = true;
     anims.push((t, dt) => { if (!MID.visible) return; u = (u + dt * .012) % 1; const p = cv.getPointAt(Math.min(.9995, u)); G.position.copy(p); G.lookAt(cv.getPointAt(Math.min(.9995, (u + .004) % 1))); places["express-hum"].pos.copy(p); }); }
 
   /* ===== Les trois dimensions de la faille : un système solaire ordinaire autour de chaque Terre ===== */
@@ -1266,7 +1278,7 @@ export async function initCarte(root, opts = {}) {
     l2d.forEach(o => { o.visible = viewOf(o) === v; if (!o.visible) o.element.style.display = "none"; });
     visHits = hits.filter(h => viewOf(h) === v);
     flatOn = false; flat.hidden = true; root.classList.remove("flat-on"); highlight(null);
-    const V0 = VIEWS[v]; scene.fog.density = V0.fog || .0028;
+    const V0 = VIEWS[v]; scene.fog.density = V0.fog || .0028; SKY.visible = SKYV.has(v);
     if (instant) { camera.position.copy(V0.cam); controls.target.copy(V0.tgt); tween = null; } else { goCam(V0.cam.clone(), V0.tgt.clone(), 1500); sfx("whoosh", 0, 1, .6); }
     host.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
     renderTools(); };
@@ -1291,7 +1303,7 @@ export async function initCarte(root, opts = {}) {
       camera.position.lerpVectors(tween.fromP, tween.toP, e); controls.target.lerpVectors(tween.fromT, tween.toT, e); if (k >= 1) tween = null; }
     if (selId) { const p = places[selId]; beacon.position.copy(p.pos); const s = (p.beaconS || Math.max(2.5, p.dist * .32)) * (1 + .08 * Math.sin(t * 3)); bRing.scale.setScalar(s); bRing2.scale.setScalar(s * (1 + ((t * .8) % 1) * .6)); bRing2.material.opacity = 1; beacon.rotation.y = t * .5; }
     for (const id in places) { const p = places[id]; if (!p.label) continue; const d = camera.position.distanceTo(p.pos); const o = d < p.far ? 1 : Math.max(0, 1 - (d - p.far) / 60); if (p._o !== o) { p.label.style.opacity = o; p.label.style.pointerEvents = o < .2 ? "none" : ""; p._o = o; } }
-    controls.update(); composer.render(); labels.render(scene, camera); };
+    SKY.position.copy(camera.position); controls.update(); composer.render(); labels.render(scene, camera); };
   loading.remove(); raf = requestAnimationFrame(frame);
   return { dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointerup", onUp); el.removeEventListener("pointermove", onMove); document.body.classList.remove("carte-panel");
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); renderer.dispose(); } };
