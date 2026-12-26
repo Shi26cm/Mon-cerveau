@@ -1299,6 +1299,58 @@ export async function initCarte(root, opts = {}) {
     if (!instant && VIEWS[v].warp && VIEWS[v].d > from) { warp(() => { applyView(v, true); const V0 = VIEWS[v], far = V0.cam.clone().sub(V0.tgt).multiplyScalar(2.2).add(V0.tgt); camera.position.copy(far); goCam(V0.cam.clone(), V0.tgt.clone(), 1800); }); return; }
     applyView(v, instant); };
   setViewRef = setView; curViewRef = () => curView;
+  /* Bouton « Explorer la voie du pionnier » : l'Astral Express emmène vers un lieu au hasard */
+  if (!document.getElementById("pion-css")) { const st = document.createElement("style"); st.id = "pion-css"; st.textContent = `
+.pion { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; width: 330px; height: 92px; padding: 0; border: 0; border-radius: 16px; cursor: pointer; overflow: hidden; background: none;
+  box-shadow: 0 0 0 1px rgba(216,180,106,.65), 0 0 22px rgba(110,170,255,.35), 0 10px 30px rgba(0,0,0,.6); transition: transform .25s, box-shadow .25s; }
+.pion:hover { transform: translateX(-50%) translateY(-3px) scale(1.03); box-shadow: 0 0 0 1px rgba(255,220,150,.9), 0 0 34px rgba(130,190,255,.6), 0 14px 34px rgba(0,0,0,.6); }
+.pion:active { transform: translateX(-50%) scale(.98); }
+.pion svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pion .pt { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 150px; text-align: right; font-family: Georgia, "Times New Roman", serif; color: #f6e2b0; line-height: 1.05; text-shadow: 0 0 10px rgba(0,0,0,.9), 0 0 6px rgba(255,210,140,.5); pointer-events: none; }
+.pion .pt small { display: block; font-family: var(--ui, sans-serif); font-size: 9px; letter-spacing: .28em; text-transform: uppercase; color: #9fd0ff; margin-bottom: 4px; }
+.pion .pt b { font-size: 17px; font-weight: 600; letter-spacing: .02em; }
+.pion .flare { animation: pionFlare 2.6s ease-in-out infinite; transform-origin: 112px 22px; } .pion .thr { animation: pionThr 1.1s ease-in-out infinite alternate; }
+.pion .trainB { animation: pionBob 3.2s ease-in-out infinite; } .pion:hover .trainB { animation-duration: 1.2s; }
+@keyframes pionFlare { 0%,100% { opacity: .7; transform: scaleX(1); } 50% { opacity: 1; transform: scaleX(1.25); } }
+@keyframes pionThr { from { opacity: .65; } to { opacity: 1; } }
+@keyframes pionBob { 0%,100% { transform: translate(0,0); } 50% { transform: translate(2px,-2px); } }
+@media (max-width: 600px) { .pion { width: 270px; height: 78px; } .pion .pt { width: 120px; } .pion .pt b { font-size: 14px; } }`; document.head.appendChild(st); }
+  const pion = document.createElement("button"); pion.type = "button"; pion.className = "pion"; pion.title = "Explorer la voie du pionnier : partir vers un lieu au hasard";
+  pion.innerHTML = `<svg viewBox="0 0 330 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><radialGradient id="pSky" cx="70%" cy="20%" r="90%"><stop offset="0" stop-color="#1d3a78"/><stop offset=".55" stop-color="#0a1838"/><stop offset="1" stop-color="#040814"/></radialGradient>
+    <radialGradient id="pPlanet" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#cfe6ff"/><stop offset=".45" stop-color="#5f8fd0"/><stop offset="1" stop-color="#14305e"/></radialGradient>
+    <linearGradient id="pBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2c3a"/><stop offset=".5" stop-color="#0d0e16"/><stop offset="1" stop-color="#05060a"/></linearGradient>
+    <linearGradient id="pGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".5" stop-color="#d6a84e"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
+    <radialGradient id="pLamp"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffd6c8"/><stop offset="1" stop-color="#ff6a5a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pBlue"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#8fd0ff"/><stop offset="1" stop-color="#2a7bff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pStreak" x1="0" x2="1"><stop offset="0" stop-color="#ff6a7a" stop-opacity="0"/><stop offset=".5" stop-color="#ffd0d8"/><stop offset="1" stop-color="#ff6a7a" stop-opacity="0"/></linearGradient></defs>
+  <rect width="330" height="92" fill="url(#pSky)"/>
+  <g fill="#fff">${Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 83) % 330}" cy="${(i * 47) % 92}" r="${i % 5 ? .5 : 1}" opacity="${.3 + (i % 4) * .15}"/>`).join("")}</g>
+  <circle cx="300" cy="150" r="125" fill="url(#pPlanet)"/><path d="M175 92 A125 125 0 0 1 330 30" fill="none" stroke="#bfe0ff" stroke-width="2.2" opacity=".55"/>
+  <ellipse cx="240" cy="70" rx="60" ry="10" fill="#e8f4ff" opacity=".12"/>
+  <g class="trainB">
+    <path d="M6 66 L54 52 L118 40 L128 50 L120 62 L60 74 L10 78 Z" fill="url(#pBody)" stroke="url(#pGold)" stroke-width="1.2"/>
+    <path d="M20 70 L118 46" stroke="url(#pGold)" stroke-width="1" opacity=".8"/>
+    <path d="M40 78 L96 66 L132 74 L150 80 L104 82 L56 84 Z" fill="#0b0c14" stroke="url(#pGold)" stroke-width="1"/>
+    <path d="M70 34 L128 22 L146 38 L140 56 L82 66 Z" fill="url(#pBody)" stroke="url(#pGold)" stroke-width="1.3"/>
+    <ellipse cx="136" cy="44" rx="15" ry="19" fill="#12131c" stroke="url(#pGold)" stroke-width="2.2" transform="rotate(-12 136 44)"/>
+    <ellipse cx="136" cy="44" rx="10.5" ry="13.5" fill="none" stroke="url(#pGold)" stroke-width="1" opacity=".8" transform="rotate(-12 136 44)"/>
+    <path d="M128 37 L136 52 L144 35 L139 37 L136 45 L133 38 Z" fill="url(#pGold)"/>
+    <path d="M100 30 L124 12 L134 14 L128 26 Z" fill="url(#pBody)" stroke="url(#pGold)" stroke-width="1"/>
+    <path d="M118 62 L162 74 L120 70 Z" fill="url(#pGold)" opacity=".85"/><path d="M60 52 L36 40 L70 46 Z" fill="url(#pGold)" opacity=".7"/>
+    <path d="M24 60 L62 50 M30 64 L70 54" stroke="#3a3d52" stroke-width="2"/>
+    <g class="thr"><circle cx="112" cy="58" r="9" fill="url(#pBlue)"/><circle cx="74" cy="70" r="7" fill="url(#pBlue)"/><circle cx="150" cy="70" r="6" fill="url(#pBlue)"/><circle cx="96" cy="44" r="5" fill="url(#pBlue)"/></g>
+    <circle cx="129" cy="18" r="11" fill="url(#pLamp)"/><circle cx="129" cy="18" r="2.6" fill="#fff"/>
+    <g class="flare"><rect x="40" y="16.6" width="180" height="2.8" rx="1.4" fill="url(#pStreak)" transform="rotate(-4 129 18)"/></g>
+  </g>
+  <rect width="330" height="92" fill="none" stroke="#d6b46a" stroke-opacity=".35" stroke-width="2" rx="16"/></svg>
+  <span class="pt"><small>Astral Express</small><b>Explorer la voie du pionnier</b></span>`;
+  root.appendChild(pion);
+  pion.addEventListener("click", ev => { ev.stopPropagation(); if (warping) return;
+    const pool = Object.keys(places).filter(id => !id.startsWith("view:") && LOC[id] && !LOC[id].locked && id !== pion.last);
+    const id = pool[Math.floor(Math.random() * pool.length)]; pion.last = id; sfx("chime", 0, 523); sfx("chime", .12, 784);
+    pion.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.8)" }, { filter: "brightness(1)" }], { duration: 600 });
+    warp(() => { open(id); }); });
 
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h); labels.setSize(w, h); composer.setSize(w, h); bloom.setSize(w / 2, h / 2); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
