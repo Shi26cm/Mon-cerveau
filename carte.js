@@ -8,25 +8,25 @@ const LOCKED_HTML = `<div class="locked cl-lock"><div class="cl-pad">🔒</div><
 
 /* ---------- Fiches ---------- */
 const VOIES = [
-  { id: "propagation", n: "Propagation", c: "#9cff6b", fx: "Magie de zone : étendre un sort.", more: ul(["Ses parasites ne craignent qu'une arme : la flamme pourpre du Glamoth."]) },
-  { id: "ordre", n: "Ordre", c: "#cfe3ff", fx: "Magie de contrôle." },
-  { id: "beaute", n: "Beauté", c: "#ff9ad5", fx: "Magie des plantes et de la nature." },
+  { id: "propagation", n: "Propagation", c: "#9cff6b", fx: "Magie de zone : étendre un sort.", an: "Tayzzyronth" },
+  { id: "ordre", n: "Ordre", c: "#cfe3ff", fx: "Magie de contrôle.", an: "Ena" },
+  { id: "beaute", n: "Beauté", c: "#ff9ad5", fx: "Magie des plantes et de la nature.", an: "Idrila" },
   { id: "voracite", n: "Voracité", c: "#9b5cff", fx: "Aspiration et absorption de magie.", an: "Ouroboros",
-    more: ul(["Ouroboros est à la fois l'Anord de la Voracité et le Léviathan né de cette voracité : le serpent qui se mord la queue.", "Il a été scellé par Aha et Qlipoth. Chaque planète en garde un fragment.", "Même Nous et Idrila ignorent son existence.", "Créatures : les Léviathans, dévoreurs de systèmes solaires.", "Rival : Long (Permanence).", "Née de la scission de la Dévorance, une ancienne voie, avec la Nihilité."]) },
+    more: ul(["Ouroboros est à la fois l'Anord de la Voracité et le Léviathan né de cette voracité : le serpent qui se mord la queue.", "Il a été scellé par Aha et Qlipoth. Chaque planète en garde un fragment.", "Même Nous et Idrila (Beauté) ignorent son existence.", "Créatures : les Léviathans, dévoreurs de systèmes solaires.", "Rival : Long (Permanence).", "Née de la scission de la Dévorance, une ancienne voie, avec la Nihilité."]) },
   { id: "allegresse", n: "Allégresse", c: "#ffcf3a", fx: "Magie chaotique et imprévisible.", an: "Aha",
     more: `<p>Aha a 4 personnalités, qui forment ensemble sa forme chaotique. En désaccord, Aha se divise en 4. HooH a voulu la fixer sur un masque et y a perdu son visage. Ses 5 factions se disputent le vrai Aha.</p>`
       + tbl(["Personnalité", "Masque", "Portrait"], [["Nihilux", "Comique", "Dessinatrice de BD fauchée et endettée ; le plus gros fragment"], ["Mélanine", "Colérique", "Femme ultra riche qui s'ennuie"], ["Marukata", "Tragique", "Actrice en deuil dont les pleurs inondent les galaxies"], ["Buer", "Horrifique", "Petite fille craintive ; ses cris vaporisent des univers quand elle invoque l'Allégresse"]])
       + ul(["Voie de la finalité : le chaos envahit les manalignes et détruit tout, lui compris.", "Rival : HooH (Équilibre)."]) },
-  { id: "souvenir", n: "Souvenir", c: "#bfeaff", fx: "Magie de glace : conservation et fixation de la mémoire.", more: ul(["Voie de la finalité : tout est oublié, donc tout cesse d'exister."]) },
+  { id: "souvenir", n: "Souvenir", c: "#bfeaff", fx: "Magie de glace : conservation et fixation de la mémoire.", an: "Fuli", more: ul(["Voie de la finalité : tout est oublié, donc tout cesse d'exister."]) },
   { id: "abondance", n: "Abondance", c: "#7dffb0", fx: "Magie de vie et de régénération.", an: `Yaoshi (Nethera en ${T0})`,
     more: ul(["Créatures : zombies et vampires.", "L'Alliance Xianzhou a été fondée pour chasser ses Abominations.", `Culte : Sanctus Medicus ${T0}.`]) },
   { id: "preservation", n: "Préservation", c: "#ffb347", fx: "Magie de la terre et de la protection.", an: "Qlipoth, le Seigneur de l'Ambre", more: ul(["La CPI lui est liée.", "A scellé Ouroboros avec Aha."]) },
   { id: "nihilite", n: "Nihilité", c: "#e8e8ff", fx: "Magie quantique et magie de la mort.", an: "IX", more: ul(["Ne crée aucune créature.", "Ses malédictions peuvent empêcher de récupérer une âme.", "Née de la scission de la Dévorance, avec la Voracité."]) },
-  { id: "harmonie", n: "Harmonie", c: "#ff7ad9", fx: "Magie musicale et magie liée à l'argent.", more: ul(["Voie de la finalité : toute l'énergie se concentre puis explose, et la magie disparaît."]) },
+  { id: "harmonie", n: "Harmonie", c: "#ff7ad9", fx: "Magie musicale et magie liée à l'argent.", an: "Xipe", more: ul(["Voie de la finalité : toute l'énergie se concentre puis explose, et la magie disparaît."]) },
   { id: "erudition", n: "Érudition", c: "#5ee7ff", fx: "Renforcement cognitif et planification.", an: "Nous",
     more: ul(["L'ennemi de Nous est Nanook, IX ou Mythus selon la situation.", "Lygus (Zandik), créateur de Nous, veut le faire dévier, notamment en réveillant Ouroboros."]) },
-  { id: "chasse", n: "Chasse", c: "#5dff8a", fx: "Pistage et auto-guidage.", an: "Lan", more: ul(["Le cristal Xuling transmet ses ordres à l'Alliance Xianzhou.", "Les Foxiens sont liés à la Chasse."]) },
-  { id: "destruction", n: "Destruction", c: "#ff3b3b", fx: "Destruction, foudre, magie lunaire et malédictions.", an: "Nanook",
+  { id: "chasse", n: "Chasse", c: "#4f86ff", fx: "Pistage et auto-guidage.", an: "Lan", more: ul(["Le cristal Xuling transmet ses ordres à l'Alliance Xianzhou.", "Les Foxiens sont liés à la Chasse."]) },
+  { id: "destruction", n: "Destruction", c: "#a24bff", fx: "Destruction, foudre, magie lunaire et malédictions.", an: "Nanook",
     more: ul(["Ne crée aucune créature.", "Voie de la finalité : anéantissement direct.", "Ses malédictions peuvent empêcher de récupérer une âme."]) },
   { id: "permanence", n: "Permanence", c: "#ffd86b", fx: "Éternité : l'immortalité des dragons, rendre n'importe quoi éternel.", an: "Long",
     more: ul(["Rival : Ouroboros (Voracité).", "Bien plus tard, la queue de Long sera coupée, en contradiction directe avec la permanence et l'infini : Long et la Permanence mourront (chute primordiale).", "Juste après, une nouvelle voie émergera : l'Éternité. Les dragons ne deviendront donc pas mortels."]) },
@@ -34,7 +34,6 @@ const VOIES = [
     more: ul(["Akivili est mort parce qu'il a atteint la fin de son voyage (chute mentale), mais le voyage de sa voie continue."]) },
   { id: "mythe", n: "Mythe", c: "#c58bff", fx: "Illusions et mystères.", an: "Mythus", more: ul(["Ses adeptes, l'Enigmata, ont décimé la Société des génies."]) },
   { id: "equilibre", n: "Équilibre", c: "#ffffff", fx: "Équilibre de l'univers.", an: "HooH", more: ul(["Rival : Aha (Allégresse).", "A voulu fixer Aha sur un masque et y a perdu son visage."]) },
-  { id: "glamoth", n: "Glamoth", c: "#b14bff", fx: "Flamme pourpre, seule arme contre les parasites de la Propagation." },
   { id: "finalite", n: "???", c: "#3a3a4a", locked: true }
 ];
 
@@ -160,7 +159,6 @@ const VEX = {
   chasse: ["À l'apparition des voies, des flèches de lumière ont frappé des êtres et éveillé les Esprits de la Chasse : on en compte plus d'un milliard aujourd'hui.", "Fubuki, la kitsune à 9 queues, est de la Chasse.", IMMUN],
   destruction: ["Nanook, « l'Apocalypse vivante », est une déesse ; elle cherche son frère.", "Ses Seigneurs ravageurs : Phantylia (Abondance), Asat Pramad (Allégresse), Zephiro (Nihilité), Celenova (Harmonie), Forge Master (Préservation), Luxban (Voracité). Pour l'impressionner, il faut une destruction spectaculaire fondée sur une voie.", "Amphoreus, le Mal, suit cette voie.", "La météorisation est un cancer de la Destruction.", NOSOUL, IMMUN],
   permanence: [], decouverte: [], mythe: [], equilibre: [],
-  glamoth: ["Utilisée uniquement par la combattante nommée Glamoth.", "Contient l'énergie d'une voie inconnue.", "Son Anord n'a pas encore été révélé."]
 };
 const FIN = ["destruction", "harmonie", "souvenir", "allegresse"];
 VOIES.forEach(v => { LOC["voie-" + v.id] = v.locked ? { t: "Voie scellée", k: "Une voie à part", locked: true }
@@ -639,31 +637,58 @@ export async function initCarte(root, opts = {}) {
       B.l = arm(-1); B.r = arm(1); return B; };
     const hand = (B, s) => { const p = new THREE.Group(); p.position.y = -.82; (s < 0 ? B.l : B.r).add(p); return p; };
     const build = {
-      // Propagation : un corps-essaim, ailes d'insecte, spores qui se répandent
-      propagation: (g, c) => { const B = body(g, { mat: S(0x2f5a1c, .35, { roughness: .8 }), headGeo: new THREE.IcosahedronGeometry(.28, 0), headMat: S(c, .8) });
-        const wings = [-1, 1].flatMap(s => [0, 1].map(k => { const wg = new THREE.Mesh(new THREE.CircleGeometry(.6 - k * .15, 16), glass(c, .3, .7)); wg.scale.set(1, .4, 1); const p = add(g, new THREE.Group(), s * .1, .55 - k * .35, -.18); wg.position.x = s * .55; p.add(wg); return [p, s]; }));
-        const sp = []; for (let i = 0; i < 46; i++) { const s = add(g, new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 4), M(c, 1.3))); sp.push([s, V(R(-1, 1), R(-.6, 1), R(-1, 1)).normalize(), R(0, 1)]); }
-        return t => { wings.forEach(([p, s], i) => p.rotation.y = s * (.4 + .5 * Math.sin(t * 22 + i))); sp.forEach(([s, d, o]) => { const k = (t * .25 + o) % 1; s.position.copy(d).multiplyScalar(.4 + k * 2.4); s.scale.setScalar(1.2 - k); }); B.head.rotation.y = t; }; },
-      // Ordre : un corps rigide de blocs, tête cubique, cadres carrés en rotation
-      ordre: (g, c) => { const m = S(0xdfe8ff, .25, { metalness: .8, roughness: .2 }); const B = body(g, { mat: m, seg: 4, headGeo: new THREE.BoxGeometry(.4, .4, .4), spread: .02 }); B.robe.rotation.y = Math.PI / 4;
-        const fr = [1.2, .9, .62].map((s, i) => { const f = add(g, new THREE.Mesh(new THREE.TorusGeometry(s, .022, 4, 4), M(c, 1.6)), 0, .86, 0); f.rotation.z = Math.PI / 4; return f; });
-        for (let i = 0; i < 4; i++) { const p = add(g, new THREE.Mesh(new THREE.BoxGeometry(.14, .9, .14), m), Math.cos(i * 1.57) * .9, -.7, Math.sin(i * 1.57) * .9); p.userData.k = i; }
-        return t => fr.forEach((f, i) => f.rotation.set(t * .25 * (i % 2 ? 1 : -1), t * .3 * (i + 1), Math.PI / 4)); },
-      // Beauté : un corps de pétales et de lianes, une fleur pour tête
-      beaute: (g, c) => { const B = body(g, { mat: S(0x3b7a3a, .25, { roughness: .7 }), headMat: S(0xffe7f4, .4), spread: .7 });
-        const fl = add(g, new THREE.Group(), 0, .86, 0); for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), S(c, .55)); p.scale.set(1, .2, .5); const a = i / 10 * 6.28; p.position.set(Math.cos(a) * .3, 0, Math.sin(a) * .3); p.rotation.y = -a; fl.add(p); } fl.rotation.x = 1.3;
-        for (let i = 0; i < 26; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), S(i % 3 ? c : 0xffffff, .45)); p.scale.set(1, .25, .6); const a = i * .9, y = -1.1 + i * .07, r = .5 - i * .012; add(g, p, Math.cos(a) * r, y, Math.sin(a) * r).rotation.y = -a; }
-        [-1, 1].forEach(s => { const h = hand(B, s); for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), S(0x7dffb0, .5)); l.scale.set(1, .3, .5); add(h, l, R(-.12, .12), -k * .1, R(-.12, .12)); } });
-        return t => { fl.rotation.z = t * .4; B.l.rotation.z = -.7 - .15 * Math.sin(t); B.r.rotation.z = .7 + .15 * Math.sin(t + 1); }; },
-      // Voracité : Ouroboros, le serpent qui se mord la queue
-      voracite: (g, c) => { const ring = add(g, new THREE.Group(), 0, 0, 0), N = 64, scale = S(c, .5, { metalness: .6, roughness: .3 }), belly = S(0x2a1050, .2);
-        for (let i = 0; i < N; i++) { const a = i / N * 6.28 * .97, r = .3 - .2 * (i / N); const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), i % 4 ? scale : belly); s.position.set(Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0); ring.add(s); }
-        const head = new THREE.Group(); head.position.set(1.25, -.05, 0); ring.add(head); const sk = new THREE.Mesh(new THREE.ConeGeometry(.3, .7, 10), scale); sk.rotation.z = Math.PI; head.add(sk);
-        const jaw = new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 10), scale); jaw.rotation.z = Math.PI + .5; jaw.position.set(.1, -.1, 0); head.add(jaw);
-        [-1, 1].forEach(s => add(head, new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), M(0xff3bd0, 2.5)), .14, .1, s * .16));
-        ring.position.y = .2; return t => { ring.rotation.z = t * .45; ring.rotation.y = Math.sin(t * .3) * .5; jaw.rotation.z = Math.PI + .4 + .2 * Math.sin(t * 3); }; },
+      // Propagation : un insecte gorgé d'œufs prêts à éclore
+      propagation: (g, c) => { const chit = S(0x1e3a12, .25, { metalness: .5, roughness: .4 }), I = add(g, new THREE.Group(), 0, -.2, 0);
+        const sac = add(I, new THREE.Mesh(new THREE.SphereGeometry(.85, 24, 18), glass(c, .28, .35)), 0, 0, -.6); sac.scale.set(1, .85, 1.5);
+        const eggs = []; for (let i = 0; i < 34; i++) { const e = add(I, new THREE.Mesh(new THREE.SphereGeometry(R(.1, .17), 10, 8), S(0xf4ffd0, .5, { roughness: .6 })), R(-.6, .6), R(-.5, .5), -.6 + R(-1, 1)); e.scale.y = 1.3; eggs.push([e, e.position.clone(), R(0, 6)]); }
+        add(I, new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 12), chit), 0, .1, .55).scale.set(1, .9, 1.1);
+        const head = add(I, new THREE.Mesh(new THREE.SphereGeometry(.28, 16, 12), chit), 0, .25, 1.05);
+        [-1, 1].forEach(s => { add(I, new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), M(0xff3b3b, 1.6)), s * .15, .35, 1.25);
+          const an = add(I, new THREE.Mesh(new THREE.CylinderGeometry(.012, .02, .9, 4), chit), s * .12, .7, 1.2); an.rotation.set(.6, 0, -s * .5); });
+        const legs = []; for (let k = 0; k < 3; k++) [-1, 1].forEach(s => { const p = add(I, new THREE.Group(), s * .3, 0, .75 - k * .3); const l1 = add(p, new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .6, 5), chit), s * .28, .1, 0); l1.rotation.z = -s * 1.1; const l2 = add(p, new THREE.Mesh(new THREE.CylinderGeometry(.03, .015, .8, 5), chit), s * .6, -.3, 0); l2.rotation.z = s * .35; legs.push([p, s, k]); });
+        const wings = [-1, 1].map(s => { const p = add(I, new THREE.Group(), s * .15, .5, .5); const w = add(p, new THREE.Mesh(new THREE.CircleGeometry(.7, 16), glass(c, .25, .6)), s * .6, 0, -.4); w.scale.set(.6, 1, 1); w.rotation.x = -Math.PI / 2; return [p, s]; });
+        return t => { eggs.forEach(([e, p, o], i) => { const k = Math.max(0, Math.sin(t * 1.5 + o)); e.position.set(p.x + Math.sin(t * 30 + i) * .02 * k, p.y, p.z); e.scale.set(1 + .15 * k, 1.3 + .25 * k, 1 + .15 * k); });
+          wings.forEach(([p, s], i) => p.rotation.z = s * (.3 + .4 * Math.sin(t * 25 + i))); legs.forEach(([p, s, k]) => p.rotation.y = Math.sin(t * 3 + k * 2 + (s > 0 ? Math.PI : 0)) * .25); sac.scale.set(1 + .04 * Math.sin(t * 2), .85 + .04 * Math.sin(t * 2), 1.5); }; },
+      // Ordre : un pantin dirigé par des fils qui montent vers un endroit inconnu
+      ordre: (g, c) => { const wood = S(0xe8dcc8, .2, { roughness: .6 }), joint = S(c, .5), P = add(g, new THREE.Group());
+        const torso = add(P, new THREE.Mesh(new THREE.BoxGeometry(.5, .75, .28), wood), 0, .15, 0), head = add(P, new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 12), wood), 0, .8, 0);
+        add(P, new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), joint), 0, .58, 0);
+        const limb = (x, y, len, arm) => { const a = add(P, new THREE.Group(), x, y, 0); add(a, new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), joint)); const up = add(a, new THREE.Mesh(new THREE.CylinderGeometry(.06, .055, len, 8), wood), 0, -len / 2, 0);
+          const b = add(a, new THREE.Group(), 0, -len, 0); add(b, new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), joint)); add(b, new THREE.Mesh(new THREE.CylinderGeometry(.05, .045, len, 8), wood), 0, -len / 2, 0); const tip = add(b, new THREE.Group(), 0, -len, 0); return { a, b, tip }; };
+        const L = [limb(-.34, .45, .38, 1), limb(.34, .45, .38, 1), limb(-.15, -.25, .45), limb(.15, -.25, .45)];
+        const bar = add(g, new THREE.Group(), 0, 3.4, 0); add(bar, new THREE.Mesh(new THREE.BoxGeometry(1.2, .06, .06), S(0x3a3048, .2))); add(bar, new THREE.Mesh(new THREE.BoxGeometry(.06, .06, .8), S(0x3a3048, .2)));
+        add(g, new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0x000000 })), 0, 4.3, 0);
+        add(g, sprite(0x000000, 3, .9), 0, 4.3, 0);
+        const anchors = [head, L[0].tip, L[1].tip, L[2].b, L[3].b], tops = [V(0, 3.4, 0), V(-.6, 3.4, 0), V(.6, 3.4, 0), V(0, 3.4, .4), V(0, 3.4, -.4)];
+        const lines = anchors.map(() => { const geo = new THREE.BufferGeometry().setFromPoints([V(), V(), V()]); const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6), transparent: true, opacity: .8, toneMapped: false })); g.add(l); return l; });
+        const tmp = V(), inv = new THREE.Matrix4();
+        return t => { P.position.y = Math.sin(t * 1.6) * .12; P.rotation.y = Math.sin(t * .7) * .3; bar.rotation.z = Math.sin(t * 1.3) * .15; bar.rotation.x = Math.sin(t * 1.1) * .1;
+          L[0].a.rotation.z = -.3 - .5 * Math.abs(Math.sin(t * 1.3)); L[0].b.rotation.z = -.5 * Math.abs(Math.sin(t * 1.3)); L[1].a.rotation.z = .3 + .5 * Math.abs(Math.sin(t * 1.3 + 1.5)); L[1].b.rotation.z = .5 * Math.abs(Math.sin(t * 1.3 + 1.5));
+          L[2].a.rotation.x = Math.sin(t * 1.6) * .4; L[3].a.rotation.x = -Math.sin(t * 1.6) * .4; L[2].b.rotation.x = Math.max(0, -Math.sin(t * 1.6)) * .6; L[3].b.rotation.x = Math.max(0, Math.sin(t * 1.6)) * .6;
+          g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
+          lines.forEach((l, i) => { const a = anchors[i].getWorldPosition(tmp).applyMatrix4(inv), p = l.geometry.attributes.position, top = tops[i].clone().applyEuler(bar.rotation).add(bar.position);
+            p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, top.x, top.y, top.z); p.setXYZ(2, 0, 4.3, 0); p.needsUpdate = true; }); }; },
+      // Beauté : une fleur aux pétales en feu
+      beaute: (g, c) => { const stem = S(0x2f7a32, .25), fm = col => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.5), transparent: true, opacity: .5, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false });
+        const curve = new THREE.CatmullRomCurve3([V(0, -1.2, 0), V(.15, -.4, 0), V(-.1, .3, 0), V(0, .8, 0)]); add(g, new THREE.Mesh(new THREE.TubeGeometry(curve, 20, .06, 8), stem));
+        [-1, 1].forEach(s => { const l = add(g, new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), stem), s * .3, -.4 + s * .2, 0); l.scale.set(1, .15, .45); l.rotation.z = -s * .5; });
+        const F = add(g, new THREE.Group(), 0, .85, 0); add(F, new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10), S(0xffd86b, .8)));
+        const flames = []; [[10, .55, .3], [7, .35, .5]].forEach(([n, r, tilt], ring) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28 + ring * .3, p = add(F, new THREE.Group()); p.rotation.set(0, -a, 0);
+          const pet = add(p, new THREE.Mesh(new THREE.SphereGeometry(.32, 12, 8), S(ring ? 0xff6a3a : c, .6)), r, .05 + ring * .08, 0); pet.scale.set(1, .12, .45); pet.rotation.z = tilt;
+          for (let k = 0; k < 2; k++) { const f = add(p, new THREE.Mesh(new THREE.ConeGeometry(.1 - k * .03, .45 - k * .1, 8, 1, true), fm(k ? 0xffe066 : 0xff5a1a)), r + .25, .25 + k * .05, 0); flames.push(f); } } });
+        return t => { F.rotation.y = t * .3; flames.forEach((f, i) => { f.scale.set(1 + .2 * Math.sin(t * 9 + i), 1 + .35 * Math.sin(t * 7 + i * 1.7), 1); f.material.opacity = .35 + .25 * Math.sin(t * 11 + i); }); }; },
+      // Voracité : un monstre couvert de bouches, des bouches dans les bouches, qui tente de s'entre-dévorer
+      voracite: (g, c) => { const flesh = S(0x3a1050, .3, { roughness: .7 }), lip = S(c, .6), inside = new THREE.MeshBasicMaterial({ color: 0x120008 }), tooth = S(0xfff6e0, .3);
+        const blob = add(g, new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), flesh)); blob.geometry.attributes.position.array.forEach((v, i, a) => a[i] = v * (1 + .18 * Math.sin(i * 1.7))); blob.geometry.computeVertexNormals();
+        const mouth = (r, depth) => { const m = new THREE.Group(); add(m, new THREE.Mesh(new THREE.TorusGeometry(r, r * .25, 8, 20), lip)); add(m, new THREE.Mesh(new THREE.CircleGeometry(r, 20), inside), 0, 0, -.01);
+          for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28, tt = add(m, new THREE.Mesh(new THREE.ConeGeometry(r * .12, r * .4, 5), tooth), Math.cos(a) * r * .85, Math.sin(a) * r * .85, .02); tt.rotation.z = a + Math.PI / 2; }
+          if (depth) m.add(mouth(r * .45, depth - 1)).position.z = .03; return m; };
+        const ms = []; for (let i = 0; i < 14; i++) { const d = V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(), m = mouth(R(.15, .32), i % 3 === 0 ? 2 : i % 2); m.position.copy(d).multiplyScalar(1.05); m.lookAt(d.clone().multiplyScalar(3)); g.add(m); ms.push([m, R(0, 6)]); }
+        const necks = []; for (let i = 0; i < 4; i++) { const n = add(g, new THREE.Group()); const a = i / 4 * 6.28; n.rotation.set(0, a, .9); const seg = add(n, new THREE.Mesh(new THREE.CylinderGeometry(.14, .2, 1.4, 8), flesh), 0, 1.3, 0); const hm = mouth(.24, 1); hm.position.set(0, 2.05, 0); hm.rotation.x = Math.PI / 2; n.add(hm); necks.push([n, a, hm]); }
+        return t => { ms.forEach(([m, o]) => m.scale.set(1, .45 + .55 * Math.abs(Math.sin(t * 2.5 + o)), 1)); blob.rotation.y = t * .2;
+          necks.forEach(([n, a, hm], i) => { n.rotation.set(0, a + Math.sin(t * .8 + i) * .4, .9 + .9 * Math.max(0, Math.sin(t * 1.4 + i * 1.6))); hm.scale.set(1, .4 + .6 * Math.abs(Math.sin(t * 4 + i)), 1); }); }; },
       // Allégresse : Aha, un corps chaotique et ses 4 masques (comique, colérique, tragique, horrifique)
-      allegresse: (g) => { const B = body(g, { mat: S(0x6a1a6a, .4), headMat: S(0x111111, .1), spread: 1.1 });
+      allegresse: (g) => { const B = body(g, { mat: S(0x6a1a6a, .4), headMat: S(0x111111, .1), spread: 1.1 }); B.head.visible = false; // pas de tête : seulement les masques
         const motley = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.58, 0], [.44, .6], [.3, 1.1], [0, 1.15]].map(p => new THREE.Vector2(p[0], p[1])), 8), new THREE.MeshStandardMaterial({ color: 0xffcf3a, emissive: 0xffcf3a, emissiveIntensity: .4, wireframe: true })), 0, -1.2, 0);
         const masks = [[0xffe066, 1], [0xff3b3b, -1], [0x5ea8ff, 0], [0xb04bff, 2]].map(([mc, mood], i) => { const m = new THREE.Group(); const f = new THREE.Mesh(new THREE.SphereGeometry(.24, 16, 10, 0, Math.PI), S(mc, .6, { side: THREE.DoubleSide })); m.add(f);
           [-1, 1].forEach(s => add(m, new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0x000000 })), s * .09, .06, .22));
@@ -678,12 +703,18 @@ export async function initCarte(root, opts = {}) {
         const orb = add(g, new THREE.Mesh(new THREE.SphereGeometry(.26, 20, 14), glass(0xffffff, .7, .9)), 0, -.05, .42);
         const fl = []; for (let i = 0; i < 24; i++) { const f = add(g, new THREE.Mesh(new THREE.OctahedronGeometry(.04), M(0xffffff, 1.8)), R(-1.4, 1.4), R(-1.2, 1.4), R(-1.4, 1.4)); fl.push(f); }
         return t => { orb.position.y = -.05 + Math.sin(t) * .05; orb.rotation.y = t; fl.forEach((f, i) => { f.position.y -= .004; if (f.position.y < -1.3) f.position.y = 1.4; f.rotation.y = t + i; }); }; },
-      // Abondance : un corps-arbre, des bois de cerf en branches, une couronne de feuilles lumineuses
-      abondance: (g, c) => { const bark = S(0x6a4a2a, .12, { roughness: .9 }); const B = body(g, { mat: bark, headMat: S(0xe8d8a8, .3), spread: .9 });
-        const br = []; [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, .5 - k * .08, 5), bark); b.position.set(s * (.12 + k * .1), 1.15 + k * .12, 0); b.rotation.z = -s * (.4 + k * .35); g.add(b); const l = add(g, new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), M(k % 2 ? c : 0xffe7a0, 1.4)), s * (.25 + k * .2), 1.35 + k * .15, 0); br.push(l); } });
-        [-1, 1].forEach(s => { const h = hand(B, s); for (let k = 0; k < 5; k++) br.push(add(h, new THREE.Mesh(new THREE.SphereGeometry(R(.06, .11), 8, 6), M(c, 1.3)), R(-.2, .2), R(-.2, .1), R(-.2, .2))); });
-        const roots = []; for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.02, .07, .8, 5), bark); const a = i / 6 * 6.28; r.position.set(Math.cos(a) * .55, -1.15, Math.sin(a) * .55); r.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); g.add(r); }
-        return t => br.forEach((l, i) => l.scale.setScalar(.8 + .3 * Math.sin(t * 2 + i))); },
+      // Abondance : une femme à 9 bras, 21 yeux et 13 bouches
+      abondance: (g, c) => { const skin = S(0x2f8a5a, .3), robe = S(c, .4, { roughness: .5 }), gold = S(0xffe7a0, .5, { metalness: .8 });
+        const B = body(g, { mat: robe, w: 1.25, headMat: skin, armMat: skin, spread: .1 }); B.l.visible = B.r.visible = false;
+        add(g, new THREE.Mesh(new THREE.ConeGeometry(.3, 1, 16, 1, true), S(0x1a4a30, .2, { side: THREE.DoubleSide })), 0, .55, -.05);
+        add(g, new THREE.Mesh(new THREE.TorusGeometry(.3, .03, 6, 30), gold), 0, 1.12, 0).rotation.x = Math.PI / 2;
+        const arms = []; for (let i = 0; i < 9; i++) { const a = -1.9 + i / 8 * 3.8, p = add(g, new THREE.Group(), 0, .45, -.08); p.rotation.z = a; add(p, new THREE.Mesh(new THREE.CapsuleGeometry(.05, .8, 4, 8), skin), 0, -.5, 0); add(p, new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), M(0xffe7a0, 1.4)), 0, -.98, 0); arms.push([p, a]); }
+        const eye = (x, y, z, r, par = g) => { const e = add(par, new THREE.Group(), x, y, z); add(e, new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), M(0xffffff, 1.2))); add(e, new THREE.Mesh(new THREE.SphereGeometry(r * .5, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a0a00 })), 0, 0, r * .7); e.lookAt(e.position.clone().add(V(x, y - .5, z).normalize())); return e; };
+        const eyes = []; for (let i = 0; i < 21; i++) { if (i < 9) { const a = -1 + i / 8 * 2, rr = i % 2 ? .2 : .25; eyes.push(eye(Math.sin(a) * rr, .86 + (i % 3 - 1) * .09, Math.cos(a) * rr, .045)); }
+          else { const y = R(-1, .4), a = R(-1.1, 1.1), r = .5 - (y + 1.2) * .14; eyes.push(eye(Math.sin(a) * r, y, Math.cos(a) * r, .05)); } }
+        const mouths = []; for (let i = 0; i < 13; i++) { const y = i < 3 ? .76 + (i - 1) * 0 : R(-1.05, .35), a = i < 3 ? (i - 1) * .7 : R(-1.2, 1.2), r = i < 3 ? .25 : .52 - (y + 1.2) * .14;
+          const m = add(g, new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 6), new THREE.MeshBasicMaterial({ color: 0x5a0a1a })), Math.sin(a) * r, i < 3 ? .74 : y, Math.cos(a) * r); m.scale.set(1.4, .5, .4); m.lookAt(m.position.clone().multiplyScalar(2)); mouths.push(m); }
+        return t => { arms.forEach(([p, a], i) => p.rotation.z = a + Math.sin(t * 1.5 + i * .7) * .12); eyes.forEach((e, i) => e.scale.y = Math.sin(t * .9 + i * 2.3) > .97 ? .1 : 1); mouths.forEach((m, i) => m.scale.y = .3 + .4 * Math.abs(Math.sin(t * 2 + i))); }; },
       // Préservation : Qlipoth, le Seigneur de l'Ambre, un colosse de roches jaunes et orange et son mur
       preservation: (g, c) => { const amber = S(c, .45, { metalness: .1, roughness: .4 }), rock = S(0xb8742a, .25, { roughness: .9 });
         const parts = [[0, -.6, 0, .75, rock], [0, .15, 0, .62, amber], [-.68, .35, 0, .36, rock], [.68, .35, 0, .36, rock], [-.78, -.25, 0, .3, amber], [.78, -.25, 0, .3, amber], [0, .86, 0, .3, amber], [-.3, -1.25, 0, .32, rock], [.3, -1.25, 0, .32, rock]];
@@ -691,69 +722,98 @@ export async function initCarte(root, opts = {}) {
         add(g, new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), M(0xffffff, 2)), 0, .9, .27);
         const wall = add(g, new THREE.Group(), 0, -.6, 0); for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.5, .75, .2), glass(c, .5, .5)); const a = i / 12 * 6.28; b.position.set(Math.cos(a) * 1.7, 0, Math.sin(a) * 1.7); b.rotation.y = -a + Math.PI / 2; wall.add(b); }
         return t => { wall.rotation.y = t * .15; }; },
-      // Nihilité : IX, une silhouette de vide bordée de blanc, des fragments quantiques qui clignotent
-      nihilite: (g, c) => { const voidM = new THREE.MeshBasicMaterial({ color: 0x000000 }); const B = body(g, { mat: voidM, spread: .15 });
-        const rim = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6), side: THREE.BackSide, toneMapped: false });
-        g.children.slice().forEach(ch => { if (!ch.isMesh) return; const o = ch.clone(); o.material = rim; o.scale.multiplyScalar(1.06); g.add(o); });
-        const ring = add(g, new THREE.Mesh(new THREE.TorusGeometry(1.3, .02, 6, 80), M(c, 1.6)), 0, 0, 0); ring.rotation.x = 1.2;
-        const q = []; for (let i = 0; i < 40; i++) { const p = add(g, new THREE.Mesh(new THREE.BoxGeometry(.07, .07, .07), M(c, 1.8))); p.position.copy(V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(.9, 1.8))); q.push(p); }
-        return t => { ring.rotation.z = t * .3; q.forEach((p, i) => p.visible = Math.sin(t * 7 + i * 13.7) > .2); g.children.forEach((ch, i) => { if (ch.isMesh && ch.material === voidM) ch.visible = Math.sin(t * 3 + i) > -.95; }); }; },
-      // Harmonie : un chef de chœur doré, bras levés, anneaux de notes et de pièces
-      harmonie: (g, c) => { const gold = S(0xffd86b, .35, { metalness: .9, roughness: .25 }); const B = body(g, { mat: S(c, .35), headGeo: new THREE.SphereGeometry(.24, 18, 14), headMat: gold, armMat: gold, spread: 2.4 });
-        add(g, new THREE.Mesh(new THREE.TorusGeometry(.33, .035, 8, 30), gold), 0, 1.15, 0).rotation.x = Math.PI / 2;
-        const rings = [0, 1, 2].map(k => { const r = add(g, new THREE.Group(), 0, (k - 1) * .6, 0); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, m = i % 2 ? new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .03, 16), gold) : new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), M(c, 1.6)); m.position.set(Math.cos(a) * (1 + k * .3), 0, Math.sin(a) * (1 + k * .3)); m.rotation.x = Math.PI / 2; r.add(m); } return r; });
-        return t => { rings.forEach((r, k) => { r.rotation.y = t * (k % 2 ? .6 : -.5); r.position.y = (k - 1) * .6 + Math.sin(t * 2 + k) * .1; }); B.l.rotation.z = -2.4 + .35 * Math.sin(t * 2.2); B.r.rotation.z = 2.4 + .35 * Math.sin(t * 2.2 + Math.PI); }; },
-      // Érudition : Nous, une machine pensante, tête-cerveau en réseau, données en orbite
-      erudition: (g, c) => { const panel = S(0x1a2a3a, .2, { metalness: .9, roughness: .2 }); const B = body(g, { mat: panel, seg: 6, headGeo: new THREE.IcosahedronGeometry(.42, 1), headMat: new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.5), wireframe: true, toneMapped: false }), spread: .25 });
-        const core = add(g, new THREE.Mesh(new THREE.IcosahedronGeometry(.2, 0), M(c, 1.8)), 0, .86, 0);
-        for (let i = 0; i < 5; i++) add(g, new THREE.Mesh(new THREE.TorusGeometry(.3 + i * .03, .012, 4, 6), M(c, 1.4)), 0, -.9 + i * .3, 0).rotation.x = Math.PI / 2;
-        const rs = [0, 1].map(i => { const r = add(g, new THREE.Group(), 0, .86, 0); for (let k = 0; k < 10; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .09), M(0xffffff, 1.4)); const a = k / 10 * 6.28; b.position.set(Math.cos(a) * 1, 0, Math.sin(a) * 1); r.add(b); } r.rotation.x = i ? 1 : -.6; return r; });
-        return t => { B.head.rotation.y = t * .4; core.rotation.x = t; rs.forEach((r, i) => r.rotation.y = t * (i ? .8 : -.6)); }; },
-      // Chasse : Lan, un archer, l'arc bandé, des flèches de lumière
-      chasse: (g, c) => { const B = body(g, { mat: S(0x1f4a2a, .3), headMat: S(c, .5), spread: .2 }); B.l.rotation.set(0, 0, -1.5); B.r.rotation.set(0, 0, 1.3);
-        const bow = add(g, new THREE.Mesh(new THREE.TorusGeometry(.75, .04, 6, 30, Math.PI), S(c, .7)), -1.05, .46, 0); bow.rotation.y = Math.PI / 2;
-        add(g, new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, 1.5, 4), M(0xffffff, 2)), -1.05, .46, 0);
-        const ar = []; for (let i = 0; i < 3; i++) { const a = add(g, new THREE.Group()); const sh = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .8, 5), M(0xffffff, 1.5)); sh.rotation.z = Math.PI / 2; a.add(sh); const tp = new THREE.Mesh(new THREE.ConeGeometry(.06, .2, 8), M(c, 2)); tp.rotation.z = -Math.PI / 2; tp.position.x = .45; a.add(tp); ar.push(a); }
-        return t => ar.forEach((a, i) => { const k = t * 1.2 + i * 2.1; a.position.set(Math.cos(k) * 1.6, .3 + Math.sin(k * 2) * .3, Math.sin(k) * 1.6); a.rotation.y = -k - Math.PI / 2; }); },
+      // Nihilité : IX, un trou noir avec deux petits yeux blancs
+      nihilite: (g, c) => { const H = add(g, new THREE.Group(), 0, .2, 0); add(H, new THREE.Mesh(new THREE.SphereGeometry(.9, 32, 24), new THREE.MeshBasicMaterial({ color: 0x000000 })));
+        const disk = add(H, new THREE.Mesh(new THREE.RingGeometry(1.05, 2.3, 96), new THREE.MeshBasicMaterial({ map: tex(256, 4, (x, w, h) => { const gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#fff"); gr.addColorStop(.3, "#d8d0ff"); gr.addColorStop(1, "rgba(80,60,160,0)"); x.fillStyle = gr; x.fillRect(0, 0, w, h); }), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
+        disk.rotation.x = Math.PI / 2 - .3; disk.geometry.attributes.uv.array.forEach((v, i, a) => { if (i % 2 === 0) { const k = i / 2, p = disk.geometry.attributes.position; a[i] = (Math.hypot(p.getX(k), p.getY(k)) - 1.05) / 1.25; } });
+        const lens = add(H, new THREE.Mesh(new THREE.TorusGeometry(.98, .05, 8, 80), M(0xffffff, 1.8))); const halo = add(H, sprite(c, 4.5, .25));
+        const eyes = [-1, 1].map(s => { const e = add(H, new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), M(0xffffff, 2.5)), s * .22, .12, .88); e.scale.set(1, 1.4, .5); return e; });
+        return t => { disk.rotation.z = t * .6; lens.lookAt(H.worldToLocal ? g.localToWorld(V(0, 0, 5)) : V()); const blink = Math.sin(t * .7) > .985; eyes.forEach((e, i) => { e.scale.y = blink ? .15 : 1.4; e.position.x = (i ? 1 : -1) * .22 + Math.sin(t * .5) * .05; }); }; },
+      // Harmonie : Xipe, une femme à trois visages et six bras, tout le corps fait de pièces de puzzle
+      harmonie: (g, c) => { const cols = [c, 0xffd86b, 0xff9ad5, 0xffffff], piece = (w, h, col) => { const p = new THREE.Group(); add(p, new THREE.Mesh(new THREE.BoxGeometry(w, h, .1), S(col, .4, { roughness: .5 })));
+          add(p, new THREE.Mesh(new THREE.CylinderGeometry(w * .16, w * .16, .1, 12), S(col, .4)), w / 2 + w * .1, 0, 0).rotation.x = Math.PI / 2; add(p, new THREE.Mesh(new THREE.CylinderGeometry(w * .16, w * .16, .1, 12), S(col, .4)), 0, h / 2 + w * .1, 0).rotation.x = Math.PI / 2; return p; };
+        const pcs = []; let n = 0; for (let y = -1.15; y < .55; y += .2) { const r = .5 - (y + 1.2) * .2 + (y < -.5 ? .06 : 0), cnt = Math.max(5, Math.round(r * 18)); for (let i = 0; i < cnt; i++) { const a = i / cnt * 6.28 + y * 3, p = piece(r * 6.28 / cnt * .92, .18, cols[n++ % 4]); p.position.set(Math.cos(a) * r, y, Math.sin(a) * r); p.rotation.y = -a + Math.PI / 2; g.add(p); pcs.push([p, p.position.clone(), a]); } }
+        const head = add(g, new THREE.Group(), 0, .86, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, p = piece(.18, .5, cols[i % 4]); p.position.set(Math.cos(a) * .22, 0, Math.sin(a) * .22); p.rotation.y = -a + Math.PI / 2; head.add(p); }
+        const faces = [0, 2.09, 4.19].map(a => { const f = add(head, new THREE.Group()); f.rotation.y = a; add(f, new THREE.Mesh(new THREE.CircleGeometry(.17, 20), S(0xfff3e0, .5)), 0, 0, .3);
+          [-1, 1].forEach(s => add(f, new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0x2a1030 })), s * .06, .04, .31)); add(f, new THREE.Mesh(new THREE.TorusGeometry(.05, .012, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x2a1030 })), 0, -.05, .31).rotation.z = Math.PI; return f; });
+        const arms = []; for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2), p = add(g, new THREE.Group(), s * .26, .45 - k * .14, 0); for (let j = 0; j < 4; j++) { const q = piece(.1, .2, cols[(i + j) % 4]); q.position.y = -.12 - j * .2; q.rotation.y = Math.PI / 2; p.add(q); } p.userData.base = s * (.6 + k * .7); arms.push(p); }
+        return t => { head.rotation.y = t * .35; arms.forEach((p, i) => p.rotation.z = p.userData.base + Math.sin(t * 2 + i) * .3 * (i % 2 ? 1 : -1)); pcs.forEach(([p, o, a], i) => { const k = Math.max(0, Math.sin(t * .8 + i * .07)) * .04; p.position.set(o.x + Math.cos(a) * k, o.y, o.z + Math.sin(a) * k); }); }; },
+      // Érudition : Nous, un superordinateur en forme de tête, et seulement la tête
+      erudition: (g, c) => { const panel = S(0x1a2a3a, .2, { metalness: .9, roughness: .2 }), Hd = add(g, new THREE.Group(), 0, .3, 0);
+        const sk = add(Hd, new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 18, 0, 6.28, 0, 2.2), panel)); sk.scale.set(.85, 1, .95);
+        add(Hd, new THREE.Mesh(new THREE.BoxGeometry(.9, .8, .9), panel), 0, -.9, -.1);
+        add(Hd, new THREE.Mesh(new THREE.SphereGeometry(1.13, 16, 10, 0, 6.28, 0, 2.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.4), wireframe: true, toneMapped: false, transparent: true, opacity: .5 }))).scale.set(.85, 1, .95);
+        const leds = []; for (let i = 0; i < 70; i++) { const ph = R(0, 6.28), th = R(.2, 2), d = V(Math.sin(th) * Math.cos(ph) * .86, Math.cos(th), Math.sin(th) * Math.sin(ph) * .96).multiplyScalar(1.12); const l = add(Hd, new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .05), M(i % 3 ? c : 0xffffff, 1.8)), d.x, d.y, d.z); leds.push(l); }
+        const eyes = [-1, 1].map(s => { const e = add(Hd, new THREE.Mesh(new THREE.PlaneGeometry(.38, .14), M(c, 2)), s * .32, .1, .98); e.rotation.y = s * .25; return e; });
+        for (let k = 0; k < 4; k++) add(Hd, new THREE.Mesh(new THREE.BoxGeometry(.9, .025, .02), M(c, 1.3)), 0, -.35 - k * .1, .9);
+        const cables = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28, cv = new THREE.CatmullRomCurve3([V(Math.cos(a) * .3, -1.2, Math.sin(a) * .3), V(Math.cos(a) * .9, -1.5, Math.sin(a) * .9), V(Math.cos(a) * 1.4, -1.3, Math.sin(a) * 1.4)]); cables.push(add(Hd, new THREE.Mesh(new THREE.TubeGeometry(cv, 10, .04, 5), S(0x0a0a10, .1)))); }
+        return t => { Hd.rotation.y = Math.sin(t * .4) * .4; leds.forEach((l, i) => l.visible = Math.sin(t * 5 + i * 7.3) > -.3); eyes.forEach(e => e.scale.y = .6 + .4 * Math.abs(Math.sin(t * 1.7))); }; },
+      // Chasse : Lan, un centaure bleu avec un arc et une flèche de lumière
+      chasse: (g, c) => { const blue = S(0x2f6aff, .35, { metalness: .4 }), dark = S(0x1a2a6a, .25), C = add(g, new THREE.Group(), 0, -.3, 0);
+        add(C, new THREE.Mesh(new THREE.CapsuleGeometry(.38, .9, 6, 12), blue), 0, -.2, 0).rotation.x = Math.PI / 2;
+        const legs = []; [[.22, .35], [-.22, .35], [.22, -.45], [-.22, -.45]].forEach(([x, z], i) => { const p = add(C, new THREE.Group(), x, -.35, z); add(p, new THREE.Mesh(new THREE.CylinderGeometry(.07, .05, .8, 6), blue), 0, -.4, 0); add(p, new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .08, 8), dark), 0, -.82, 0); legs.push([p, i]); });
+        const tail = add(C, new THREE.Mesh(new THREE.ConeGeometry(.1, .8, 8), dark), 0, -.1, -.85); tail.rotation.x = -2.3;
+        const up = add(C, new THREE.Group(), 0, .15, .5); add(up, new THREE.Mesh(new THREE.CapsuleGeometry(.2, .6, 6, 10), blue), 0, .35, 0); add(up, new THREE.Mesh(new THREE.SphereGeometry(.18, 14, 10), blue), 0, .92, 0);
+        add(up, new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 10), dark), 0, 1.02, -.12).rotation.x = -2.2;
+        const la = add(up, new THREE.Group(), -.22, .55, 0); add(la, new THREE.Mesh(new THREE.CapsuleGeometry(.05, .55, 4, 6), blue), 0, 0, .3).rotation.x = Math.PI / 2;
+        const ra = add(up, new THREE.Group(), .22, .55, 0); add(ra, new THREE.Mesh(new THREE.CapsuleGeometry(.05, .4, 4, 6), blue), 0, 0, .1).rotation.x = Math.PI / 2;
+        const bow = add(up, new THREE.Mesh(new THREE.TorusGeometry(.6, .03, 6, 30, Math.PI), S(0xbfe0ff, .8, { metalness: .8 })), -.22, .55, .65); bow.rotation.set(0, Math.PI / 2, Math.PI / 2);
+        const arrow = add(up, new THREE.Group(), -.1, .55, .4); const sh = add(arrow, new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.2, 6), M(0xe0f4ff, 2.5))); sh.rotation.x = Math.PI / 2; add(arrow, new THREE.Mesh(new THREE.ConeGeometry(.07, .22, 8), M(0xffffff, 3)), 0, 0, .7).rotation.x = Math.PI / 2; add(arrow, sprite(0x9fd8ff, 1.6, .7), 0, 0, .7);
+        return t => { legs.forEach(([p, i]) => p.rotation.x = Math.sin(t * 3 + (i % 3 ? Math.PI : 0)) * .25); tail.rotation.y = Math.sin(t * 2) * .3; C.position.y = -.3 + Math.abs(Math.sin(t * 3)) * .06; arrow.scale.z = 1 + .1 * Math.sin(t * 4); }; },
       // Destruction : Nanook, un titan cuirassé, fissuré, la foudre et un croissant de lune
-      destruction: (g, c) => { const arm = S(0x2a0a0a, .25, { metalness: .8, roughness: .3 }); const B = body(g, { mat: arm, headMat: S(0x1a0505, .2), spread: .45, w: 1.15 });
-        [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) add(g, new THREE.Mesh(new THREE.ConeGeometry(.06, .45, 6), S(c, .8)), s * (.22 + k * .09), .55 + k * .02, 0).rotation.z = -s * (.5 + k * .3); });
-        for (let i = 0; i < 6; i++) add(g, new THREE.Mesh(new THREE.BoxGeometry(.02, R(.3, .6), .02), M(c, 2.4)), R(-.3, .3), R(-1, .4), .3).rotation.z = R(-.6, .6);
-        const moon = add(g, new THREE.Mesh(new THREE.TorusGeometry(.55, .06, 8, 30, Math.PI * 1.3), M(0xffe6e6, 1.6)), 0, .95, -.3); moon.rotation.z = 2.3;
-        const fr = []; for (let i = 0; i < 16; i++) { const f = add(g, new THREE.Mesh(new THREE.TetrahedronGeometry(R(.1, .22)), S(c, .7))); fr.push([f, V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize()]); }
-        const bolt = add(g, new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 3, 4), M(0xffffff, 3)));
+      destruction: (g, c) => { const arm = S(0x2a0e4a, .3, { metalness: .8, roughness: .3 }); const B = body(g, { mat: arm, headMat: S(0x1a0830, .25), spread: .45, w: 1.15 });
+        [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) add(g, new THREE.Mesh(new THREE.ConeGeometry(.06, .45, 6), S(0xffd23a, .8)), s * (.22 + k * .09), .55 + k * .02, 0).rotation.z = -s * (.5 + k * .3); });
+        for (let i = 0; i < 6; i++) add(g, new THREE.Mesh(new THREE.BoxGeometry(.02, R(.3, .6), .02), M(0xffd23a, 2.4)), R(-.3, .3), R(-1, .4), .3).rotation.z = R(-.6, .6);
+        const moon = add(g, new THREE.Mesh(new THREE.TorusGeometry(.55, .06, 8, 30, Math.PI * 1.3), M(0xffe066, 1.7)), 0, .95, -.3); moon.rotation.z = 2.3;
+        const fr = []; for (let i = 0; i < 16; i++) { const f = add(g, new THREE.Mesh(new THREE.TetrahedronGeometry(R(.1, .22)), S(i % 2 ? 0xffd23a : 0x9b4bff, .7))); fr.push([f, V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize()]); }
+        const bolt = add(g, new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 3, 4), M(0xfff0a0, 3)));
         return t => { const k = 1.2 + .5 * Math.abs(Math.sin(t * .8)); fr.forEach(([f, d], i) => { f.position.copy(d).multiplyScalar(k); f.rotation.set(t + i, t * 1.3, 0); }); bolt.visible = Math.sin(t * 9) > .7; bolt.rotation.z = Math.sin(t * 13); bolt.position.x = Math.sin(t * 5) * .8; }; },
-      // Permanence : Long, un dragon d'éternité qui s'enroule vers le haut
-      permanence: (g, c) => { const sc = S(c, .5, { metalness: .7, roughness: .25 }), segs = [], N = 70;
-        for (let i = 0; i < N; i++) { const s = add(g, new THREE.Mesh(new THREE.SphereGeometry(.07 + .15 * Math.sin(i / N * Math.PI * .9 + .2), 10, 8), i % 5 ? sc : S(0xffffff, .4))); segs.push(s); }
-        const head = add(g, new THREE.Group()); head.add(new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 8), sc)).rotation.x = Math.PI / 2;
-        [-1, 1].forEach(s => { const h = add(head, new THREE.Mesh(new THREE.ConeGeometry(.04, .45, 6), S(0xffffff, .5)), s * .12, .18, -.15); h.rotation.set(-.8, 0, -s * .3); add(head, new THREE.Mesh(new THREE.SphereGeometry(.04, 6, 4), M(0xff5a3a, 2.5)), s * .1, .06, .1); });
-        return t => { segs.forEach((s, i) => { const u = i / N, a = u * 6.28 * 2 + t * .6, r = .8 - u * .25; s.position.set(Math.cos(a) * r, -1.1 + u * 2.3, Math.sin(a) * r); });
-          const u = 1.02, a = u * 6.28 * 2 + t * .6; head.position.set(Math.cos(a) * .55, -1.1 + u * 2.3, Math.sin(a) * .55); head.lookAt(g.localToWorld(V(Math.cos(a + .3) * .55, 1.4, Math.sin(a + .3) * .55))); }; },
-      // Découverte : Akivili, mort ; une silhouette fantôme, une boussole pour tête, son rail qui continue
-      decouverte: (g, c) => { const ghostM = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .22, emissive: c, emissiveIntensity: .5, depthWrite: false }); const B = body(g, { mat: ghostM, headGeo: new THREE.TorusGeometry(.24, .04, 8, 24), spread: .5 });
-        const needle = add(g, new THREE.Mesh(new THREE.ConeGeometry(.06, .45, 4), M(c, 1.6)), 0, .86, 0); needle.rotation.z = Math.PI / 2;
-        const rail = add(g, new THREE.Mesh(new THREE.TorusGeometry(1.5, .04, 6, 80), S(c, .5)), 0, -.9, 0); rail.rotation.x = Math.PI / 2;
-        const tr = add(g, new THREE.Mesh(new THREE.BoxGeometry(.3, .18, .16), S(0xffffff, .6)));
-        return t => { needle.rotation.y = Math.sin(t * .7) * 2; tr.position.set(Math.cos(t * .8) * 1.5, -.8, Math.sin(t * .8) * 1.5); tr.rotation.y = -t * .8; ghostM.opacity = .15 + .1 * Math.sin(t * 1.5); }; },
-      // Mythe : Mythus, une silhouette voilée, des masques qui s'effacent, ses doubles illusoires
-      mythe: (g, c) => { const veil = new THREE.MeshStandardMaterial({ color: 0x2a1a40, emissive: c, emissiveIntensity: .3, transparent: true, opacity: .9 }); const B = body(g, { mat: veil, headGeo: new THREE.ConeGeometry(.3, .7, 16), spread: .2 });
-        const dbl = [-1, 1].map(s => { const d = add(g, new THREE.Group(), s * .9, 0, -.4); body(d, { mat: new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .15, depthWrite: false }), headGeo: new THREE.ConeGeometry(.3, .7, 16) }); return d; });
-        const ms = []; for (let i = 0; i < 4; i++) ms.push(add(g, new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 10, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: .5, transparent: true, side: THREE.DoubleSide }))));
-        return t => { ms.forEach((m, i) => { const a = t * .6 + i * 1.57; m.position.set(Math.cos(a) * 1.1, .3 + Math.sin(t + i) * .3, Math.sin(a) * 1.1); m.lookAt(g.localToWorld(V(Math.cos(a) * 3, .3, Math.sin(a) * 3))); m.material.opacity = .25 + .6 * Math.abs(Math.sin(t * 1.7 + i)); });
-          dbl.forEach((d, i) => { d.visible = Math.sin(t * 1.3 + i * 3) > 0; d.position.x = (i ? 1 : -1) * (.8 + .2 * Math.sin(t)); }); }; },
-      // Équilibre : HooH, sans visage (perdu sur le masque d'Aha), bras à l'horizontale, une balance dans chaque main
-      equilibre: (g, c) => { const B = body(g, { mat: S(0xf4f4ff, .35, { metalness: .3 }), spread: 1.57 });
-        add(g, new THREE.Mesh(new THREE.CircleGeometry(.2, 24), new THREE.MeshBasicMaterial({ color: 0x000000 })), 0, .86, .265);
-        const pans = [-1, 1].map(s => { const h = hand(B, s), p = new THREE.Group(); h.add(p); add(p, new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .5, 4), M(0xffffff, 1.4)), 0, -.25, 0); add(p, new THREE.Mesh(new THREE.CylinderGeometry(.24, .16, .06, 16), S(0xffd86b, .5, { metalness: .8 })), 0, -.5, 0); return p; });
-        const halo = add(g, new THREE.Mesh(new THREE.TorusGeometry(.5, .025, 6, 50), M(c, 1.8)), 0, .9, -.15);
-        return t => { const k = Math.sin(t * .9) * .15; B.l.rotation.z = -1.57 + k; B.r.rotation.z = 1.57 + k; pans.forEach((p, i) => p.rotation.z = -(i ? 1.57 + k : -1.57 + k)); halo.rotation.z = t * .2; }; },
-      // Glamoth : une silhouette faite de flamme pourpre
-      glamoth: (g, c) => { const fm = (col, op) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.4), transparent: true, opacity: op, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false });
-        const B = body(g, { mat: fm(c, .45), headGeo: new THREE.ConeGeometry(.22, .6, 10, 1, true), spread: .6 });
-        const fl = []; for (let i = 0; i < 7; i++) { const f = add(g, new THREE.Mesh(new THREE.ConeGeometry(.5 - i * .05, 1.6 - i * .1, 12, 1, true), fm(i % 2 ? c : 0xff7ad9, .3)), 0, -.5 + i * .08, 0); fl.push(f); }
-        [-1, 1].forEach(s => fl.push(add(hand(B, s), new THREE.Mesh(new THREE.ConeGeometry(.15, .5, 8, 1, true), fm(0xff7ad9, .5)), 0, .15, 0)));
-        return t => fl.forEach((f, i) => { f.scale.set(1 + .12 * Math.sin(t * 8 + i), 1 + .2 * Math.sin(t * 6 + i * 2), 1 + .12 * Math.cos(t * 7 + i)); f.rotation.y = t * (i + 1) * .5; }); },
+      // Permanence : Long, un dragon dont le corps est un ruban de Möbius infini
+      permanence: (g, c) => { const N = 220, gold = S(c, .55, { metalness: .8, roughness: .25, side: THREE.DoubleSide }), pos = [], idx = [], W = .32;
+        const P = (u, v) => { const a = u * 6.28, cx = Math.cos(a) * 1.3 / (1 + Math.sin(a) ** 2) * 1.2, cz = Math.sin(a) * Math.cos(a) * 1.3 / (1 + Math.sin(a) ** 2) * 1.2, cy = Math.sin(a * 2) * .25, tw = a / 2, w = v * W * (.6 + .4 * Math.sin(u * Math.PI));
+          return V(cx + Math.cos(tw) * w * Math.cos(a), cy + Math.sin(tw) * w, cz + Math.cos(tw) * w * Math.sin(a) * .4); };
+        for (let i = 0; i <= N; i++) for (let j = 0; j < 2; j++) { const p = P(i / N, j ? 1 : -1); pos.push(p.x, p.y, p.z); }
+        for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+        const R0 = add(g, new THREE.Group(), 0, .3, 0); R0.scale.setScalar(.8); add(R0, new THREE.Mesh(geo, gold));
+        const sc = []; for (let i = 0; i < 40; i++) { const s = add(R0, new THREE.Mesh(new THREE.ConeGeometry(.05, .16, 4), S(0xffffff, .5))); sc.push([s, i / 40]); }
+        const head = add(R0, new THREE.Group()); add(head, new THREE.Mesh(new THREE.ConeGeometry(.17, .5, 8), gold)).rotation.x = Math.PI / 2;
+        [-1, 1].forEach(s => { const h = add(head, new THREE.Mesh(new THREE.ConeGeometry(.035, .4, 6), S(0xffffff, .5)), s * .1, .14, -.15); h.rotation.set(-.9, 0, -s * .3); add(head, new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 4), M(0xff5a3a, 2.5)), s * .09, .05, .08);
+          const wh = add(head, new THREE.Mesh(new THREE.CylinderGeometry(.008, .004, .6, 4), S(0xffffff, .4)), s * .12, -.05, .1); wh.rotation.set(1.2, 0, s * .8); });
+        return t => { const u = (t * .05) % 1, p = P(u, 0), q = P((u + .01) % 1, 0); head.position.copy(p); head.lookAt(R0.localToWorld(q.clone())); head.position.y += .05;
+          sc.forEach(([s, o]) => { const k = (o + u) % 1, a = P(k, 0); s.position.copy(a); s.position.y += .12; }); R0.rotation.y = t * .15; }; },
+      // Découverte : Akivili, un conducteur de train (fantomatique : il est mort), sa lanterne et son rail qui continue
+      decouverte: (g, c) => { const uni = new THREE.MeshStandardMaterial({ color: 0x2a3a6a, emissive: c, emissiveIntensity: .25, transparent: true, opacity: .8 }), gold = S(0xffd86b, .5, { metalness: .9 });
+        const B = body(g, { mat: uni, headMat: new THREE.MeshStandardMaterial({ color: 0xf2e6d8, emissive: c, emissiveIntensity: .2, transparent: true, opacity: .8 }), spread: .25 });
+        add(g, new THREE.Mesh(new THREE.CylinderGeometry(.27, .25, .2, 20), uni), 0, 1.08, 0); const visor = add(g, new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .03, 20, 1, false, -1.2, 2.4), S(0x0a0a10, .1)), 0, .99, .06);
+        add(g, new THREE.Mesh(new THREE.BoxGeometry(.12, .06, .02), gold), 0, 1.1, .27);
+        for (let i = 0; i < 5; i++) add(g, new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), gold), 0, .3 - i * .22, .3 - i * .02 + (i > 1 ? (i - 1) * .05 : 0));
+        const lantern = add(hand(B, 1), new THREE.Group(), 0, -.15, .1); add(lantern, new THREE.Mesh(new THREE.BoxGeometry(.16, .22, .16), glass(0xffe7a0, .6, .9))); add(lantern, sprite(0xffd27a, 1.5, .8));
+        const watch = add(hand(B, -1), new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .02, 16), gold), 0, -.05, .05); watch.rotation.x = Math.PI / 2;
+        const rail = add(g, new THREE.Mesh(new THREE.TorusGeometry(1.6, .04, 6, 80), S(c, .5)), 0, -1.1, 0); rail.rotation.x = Math.PI / 2;
+        const tr = add(g, new THREE.Group()); [0, 1, 2].forEach(k => add(tr, new THREE.Mesh(new THREE.BoxGeometry(.28, .18, .16), S(k ? 0xc84a4a : 0xffffff, .5)), 0, 0, -k * .3));
+        return t => { B.r.rotation.z = .25 + .1 * Math.sin(t * 1.5); B.l.rotation.x = -.6; const a = t * .8; tr.position.set(Math.cos(a) * 1.6, -1, Math.sin(a) * 1.6); tr.rotation.y = -a; uni.opacity = .7 + .15 * Math.sin(t * 1.5); }; },
+      // Mythe : Mythus, un truc qui se recompose au hasard, dont on se demande ce que c'est
+      mythe: (g, c) => { const Wg = add(g, new THREE.Group());
+        const geos = [() => new THREE.BoxGeometry(R(.2, .7), R(.2, .7), R(.2, .7)), () => new THREE.SphereGeometry(R(.15, .45), 10, 8), () => new THREE.TorusGeometry(R(.15, .4), R(.04, .12), 8, 16), () => new THREE.ConeGeometry(R(.1, .35), R(.3, .9), 7), () => new THREE.TorusKnotGeometry(R(.15, .3), .06, 40, 6, Math.floor(R(1, 4)), Math.floor(R(2, 6))), () => new THREE.CapsuleGeometry(R(.05, .15), R(.3, .9), 4, 6), () => new THREE.OctahedronGeometry(R(.15, .4))];
+        const eye = () => { const e = new THREE.Group(); add(e, new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), M(0xffffff, 1.2))); const p = add(e, new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0x000000 })), 0, 0, .1); e.userData.p = p; return e; };
+        const rebuild = () => { Wg.children.slice().forEach(o => Wg.remove(o)); const n = Math.floor(R(7, 15));
+          for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geos[Math.floor(R(0, geos.length))](), S(new THREE.Color().setHSL(R(0, 1), R(.5, 1), R(.35, .7)), R(.2, .8), { wireframe: Math.random() < .2 })); m.position.set(R(-1, 1), R(-1.1, 1.1), R(-1, 1)); m.rotation.set(R(0, 6), R(0, 6), R(0, 6)); m.userData.sp = V(R(-3, 3), R(-3, 3), R(-3, 3)); Wg.add(m); }
+          for (let i = 0, n2 = Math.floor(R(1, 7)); i < n2; i++) { const e = eye(); e.position.set(R(-1, 1), R(-1, 1.2), R(-.2, 1)); e.scale.setScalar(R(.5, 2)); e.userData.sp = V(0, 0, 0); Wg.add(e); }
+          for (let i = 0, n3 = Math.floor(R(0, 5)); i < n3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, R(.6, 1.4), 5), S(0xffc8a0, .3)); l.position.set(R(-.6, .6), -1.2, R(-.6, .6)); l.userData.sp = V(0, 0, 0); l.userData.leg = R(0, 6); Wg.add(l); } };
+        rebuild(); let next = 2.6, last = 0;
+        return t => { if (t - last > next) { last = t; next = R(1.6, 3.4); rebuild(); }
+          Wg.children.forEach(o => { o.rotation.x += o.userData.sp.x * .01; o.rotation.y += o.userData.sp.y * .01; if (o.userData.p) o.userData.p.position.set(Math.sin(t * 3 + o.position.x * 9) * .05, Math.cos(t * 2.3) * .05, .1); if (o.userData.leg !== undefined) o.rotation.z = Math.sin(t * 6 + o.userData.leg) * .4; });
+          Wg.rotation.y = Math.sin(t * 1.9) * 1.5; Wg.scale.set(1 + .15 * Math.sin(t * 2.7), 1 + .15 * Math.sin(t * 3.1), 1); }; },
+      // Équilibre : HooH, sans visage ; le corps est exactement moitié blanc, moitié noir
+      equilibre: (g, c) => { const W = S(0xf4f4ff, .35, { metalness: .3, side: THREE.DoubleSide }), K = std(0x0b0b10, { metalness: .5, roughness: .3, emissive: 0x15152a, emissiveIntensity: .4, side: THREE.DoubleSide });
+        const prof = [[0, 0], [.55, 0], [.42, .6], [.28, 1.3], [.22, 1.72], [0, 1.8]].map(p => new THREE.Vector2(p[0], p[1]));
+        [[W, 0], [K, Math.PI]].forEach(([m, st]) => { add(g, new THREE.Mesh(new THREE.LatheGeometry(prof, 12, st, Math.PI), m), 0, -1.2, 0); add(g, new THREE.Mesh(new THREE.SphereGeometry(.26, 18, 14, st, Math.PI), m), 0, .86, 0); });
+        add(g, new THREE.Mesh(new THREE.CircleGeometry(.17, 24), new THREE.MeshBasicMaterial({ color: 0x5a5a6a })), 0, .86, .262);
+        const arms = [[-1, K], [1, W]].map(([s, m]) => { const p = add(g, new THREE.Group(), s * .27, .46, 0); add(p, new THREE.Mesh(new THREE.CapsuleGeometry(.065, .72, 4, 8), m), 0, -.4, 0); const h = add(p, new THREE.Group(), 0, -.82, 0);
+          add(h, new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .5, 4), M(0xffffff, 1.2)), 0, -.25, 0); add(h, new THREE.Mesh(new THREE.CylinderGeometry(.24, .16, .06, 16), s < 0 ? W : K), 0, -.5, 0); return [p, h, s]; });
+        const ha = [[W, 0], [K, Math.PI]].map(([m, st]) => add(g, new THREE.Mesh(new THREE.TorusGeometry(.5, .03, 6, 40, Math.PI), m), 0, .9, -.15)); ha[1].rotation.z = Math.PI;
+        return t => { const k = Math.sin(t * .9) * .15; arms.forEach(([p, h, s]) => { p.rotation.z = s * 1.57 + k; h.rotation.z = -(s * 1.57 + k); }); ha[0].rotation.z = t * .2; ha[1].rotation.z = t * .2 + Math.PI; if (g.userData.base === undefined) g.userData.base = g.rotation.y; g.rotation.y = g.userData.base + Math.sin(t * .35) * 1.7; }; },
       finalite: (g) => { const cube = add(g, new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: 0x08080c, metalness: .9, roughness: .2 })));
         [0, 1].forEach(c => { const ch = chain(.95, 16, .12, steel); ch.rotation.z = c ? .8 : -.8; g.add(ch); }); return t => cube.rotation.y = t * .1; }
     };
