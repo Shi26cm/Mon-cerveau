@@ -553,7 +553,7 @@ export async function initCarte(root, opts = {}) {
     const clouds = new THREE.Mesh(new THREE.SphereGeometry(6.12, 48, 32), new THREE.MeshStandardMaterial({ map: cloudT, transparent: true, depthWrite: false, roughness: 1 })); G.add(clouds);
     const atm = new THREE.Mesh(new THREE.SphereGeometry(6.6, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
       uniforms: { c: { value: new THREE.Color(0xff9ad8) } }, vertexShader: "varying vec3 n; varying vec3 v; void main(){ n = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); v = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }",
-      fragmentShader: "uniform vec3 c; varying vec3 n; varying vec3 v; void main(){ float f = pow(1. - abs(dot(n, v)), 2.2); gl_FragColor = vec4(c, f * .45); }" })); G.add(atm);
+      fragmentShader: "uniform vec3 c; varying vec3 n; varying vec3 v; void main(){ float f = pow(abs(1. - abs(dot(n, v))), 2.2); gl_FragColor = vec4(c, f * .45); }" })); G.add(atm);
     const moons = []; for (let i = 0; i < 13; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(R(.25, .6), 20, 14), std(new THREE.Color().setHSL(R(.55, .95), .35, R(.55, .8)), { roughness: .8 }));
       const o = new THREE.Group(); o.rotation.set(R(-.5, .5), R(0, 6.28), R(-.3, .3)); m.position.x = 9.5 + i * .65; o.add(m); G.add(o); moons.push([o, R(.08, .3) * (i % 2 ? 1 : -1)]); }
     anims.push((t, dt) => { clouds.rotation.y += dt * .075; pm.emissiveIntensity = .6 + .15 * Math.sin(t * 1.7); moons.forEach(([o, s]) => o.rotation.y += dt * s); });
@@ -890,16 +890,6 @@ export async function initCarte(root, opts = {}) {
         const lens = add(H, new THREE.Mesh(new THREE.TorusGeometry(.98, .05, 8, 80), M(0xffffff, 1.8))); const halo = add(H, sprite(c, 4.5, .25));
         const eyes = [-1, 1].map(s => { const e = add(H, new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), M(0xffffff, 2.5)), s * .22, .12, .88); e.scale.set(1, 1.4, .5); return e; });
         return t => { disk.rotation.z = t * .6; lens.lookAt(H.worldToLocal ? g.localToWorld(V(0, 0, 5)) : V()); const blink = Math.sin(t * .7) > .985; eyes.forEach((e, i) => { e.scale.y = blink ? .15 : 1.4; e.position.x = (i ? 1 : -1) * .22 + Math.sin(t * .5) * .05; }); }; },
-      // Érudition : Nous, un superordinateur en forme de tête, et seulement la tête
-      erudition: (g, c) => { const panel = S(0x1a2a3a, .2, { metalness: .9, roughness: .2 }), Hd = add(g, new THREE.Group(), 0, .3, 0);
-        const sk = add(Hd, new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 18, 0, 6.28, 0, 2.2), panel)); sk.scale.set(.85, 1, .95);
-        add(Hd, new THREE.Mesh(new THREE.BoxGeometry(.9, .8, .9), panel), 0, -.9, -.1);
-        add(Hd, new THREE.Mesh(new THREE.SphereGeometry(1.13, 16, 10, 0, 6.28, 0, 2.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.4), wireframe: true, toneMapped: false, transparent: true, opacity: .5 }))).scale.set(.85, 1, .95);
-        const leds = []; for (let i = 0; i < 70; i++) { const ph = R(0, 6.28), th = R(.2, 2), d = V(Math.sin(th) * Math.cos(ph) * .86, Math.cos(th), Math.sin(th) * Math.sin(ph) * .96).multiplyScalar(1.12); const l = add(Hd, new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .05), M(i % 3 ? c : 0xffffff, 1.8)), d.x, d.y, d.z); leds.push(l); }
-        const eyes = [-1, 1].map(s => { const e = add(Hd, new THREE.Mesh(new THREE.PlaneGeometry(.38, .14), M(c, 2)), s * .32, .1, .98); e.rotation.y = s * .25; return e; });
-        for (let k = 0; k < 4; k++) add(Hd, new THREE.Mesh(new THREE.BoxGeometry(.9, .025, .02), M(c, 1.3)), 0, -.35 - k * .1, .9);
-        const cables = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28, cv = new THREE.CatmullRomCurve3([V(Math.cos(a) * .3, -1.2, Math.sin(a) * .3), V(Math.cos(a) * .9, -1.5, Math.sin(a) * .9), V(Math.cos(a) * 1.4, -1.3, Math.sin(a) * 1.4)]); cables.push(add(Hd, new THREE.Mesh(new THREE.TubeGeometry(cv, 10, .04, 5), S(0x0a0a10, .1)))); }
-        return t => { Hd.rotation.y = Math.sin(t * .4) * .4; leds.forEach((l, i) => l.visible = Math.sin(t * 5 + i * 7.3) > -.3); eyes.forEach(e => e.scale.y = .6 + .4 * Math.abs(Math.sin(t * 1.7))); }; },
       // Destruction : Nanook, un titan cuirassé, fissuré, la foudre et un croissant de lune
       destruction: (g, c) => { const arm = S(0x2a0e4a, .3, { metalness: .8, roughness: .3 }); const B = body(g, { mat: arm, headMat: S(0x1a0830, .25), spread: .45, w: 1.15 });
         [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) add(g, new THREE.Mesh(new THREE.ConeGeometry(.06, .45, 6), S(0xffd23a, .8)), s * (.22 + k * .09), .55 + k * .02, 0).rotation.z = -s * (.5 + k * .3); });
