@@ -606,3 +606,68 @@ export function erudition(THREE, g) {
     scrs.forEach(o => { const a = o.a + .10 * Math.sin(t * .23 + o.i); o.G.position.set(0, o.y + .03 * Math.sin(t * .7 + o.i * 2), 0); o.G.rotation.y = a; const f = o.i === 2 ? (Math.sin(t * 6) > -.2 ? 1 : .35) : (Math.sin(t * 1.7 + o.i * 4) > .97 ? .2 : 1); o.m.opacity = (.34 + .45 * gz) * f; });
     CS.forEach((c, i) => { const e = x * .5; O.position.set(c.x + c.e.x * e, Math.max(-1.1, c.y + .03 * Math.sin(t * c.v * 2 + c.p) + c.e.y * e), c.z + c.e.z * e); O.rotation.set(t * c.v + c.p, t * c.v * .7, c.p + x * 3); O.scale.setScalar(c.s); O.updateMatrix(); chs.setMatrixAt(i, O.matrix); }); chs.instanceMatrix.needsUpdate = true; };
 }
+
+/* ===== Nihilité : IX — d'après deux références de Ronova : un trou noir aux grands anneaux inclinés, feu et bleu, et deux petits yeux blancs ===== */
+export function nihilite(THREE, g) {
+  const U = { uT: { value: 0 }, uLv: { value: 0 }, uE: { value: 9 }, uS: { value: .30 }, uSp: { value: 0 }, uH: { value: 1 }, uEy: { value: new THREE.Vector4(0, 0, 1, 0) } }, Cn = new THREE.Vector3(0, .35, 0);
+  const inc = 1.13, N = new THREE.Vector3(Math.sin(inc) * .60, Math.sin(inc) * .80, Math.cos(inc)).normalize(), X = new THREE.Vector3(.80, -.60, 0).normalize(), Y = new THREE.Vector3().crossVectors(N, X);
+  const f3 = v => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
+  /* le trou noir : chaque rayon est réellement courbé par la gravité (géodésiques), le disque est coupé autant de fois que la lumière le traverse */
+  const hole = new THREE.Mesh(new THREE.SphereGeometry(2.75, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: "varying vec3 vP,vC,vR,vU; void main(){ mat4 im=inverse(modelMatrix); vP=position; vC=(im*vec4(cameraPosition,1.)).xyz; vR=(im*vec4(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0],0.)).xyz; vU=(im*vec4(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1],0.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: `precision highp float; varying vec3 vP,vC,vR,vU; uniform float uT,uLv,uE,uS,uSp,uH; uniform vec4 uEy;
+    const vec3 N=${f3(N)}, X=${f3(X)}, Y=${f3(Y)};
+    float h1(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13+p.y); }
+    float vn(vec2 p,float m){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.y,m),b=mod(i.y+1.,m); return mix(mix(h1(vec2(i.x,a)),h1(vec2(i.x+1.,a)),f.x),mix(h1(vec2(i.x,b)),h1(vec2(i.x+1.,b)),f.x),f.y); }
+    /* filaments étirés le long de la rotation */
+    float fil(float r,float a){ a=a/6.28318+8.; float w=vn(vec2(r*1.1,a*5.),5.)*.9; float x=r+w; return .40*vn(vec2(x*3.2,a*4.),4.)+.30*vn(vec2(x*8.+3.,a*7.),7.)+.19*vn(vec2(x*19.+7.,a*11.),11.)+.11*vn(vec2(x*43.+1.,a*16.),16.); }
+    vec4 disk(vec3 h,float r){ float a=atan(dot(h,Y),dot(h,X)), om=2.6/(r*sqrt(r)), T=11., s=uT+uSp*3.;
+      float f1=fract(s/T), f2=fract(s/T+.5), b=a+1.5*log(r), q=mix(fil(r,b+om*f2*T+2.),fil(r+5.,b+om*f1*T),1.-abs(1.-2.*f1));
+      float str=smoothstep(.34,.70,q), hi=smoothstep(.56,.80,q);
+      float blue=smoothstep(.12,.98,.74*sin(a)+.52*cos(a)+.30*(q-.5)), left=max(0.,-cos(a)*.7+sin(a)*.55);
+      float ro=6.6+1.4*left+1.2*(q-.5), inn=smoothstep(1.55,2.15,r), out0=1.-smoothstep(3.2,ro+1.0,r); out0*=1.-smoothstep(7.6,8.5,r);
+      float ring=.62+.38*sin(r*4.4+q*3.), heat=exp(-(r-2.)*.62), rim=exp(-abs(r-uE)*2.6)*step(uE,8.4);
+      float on=1.-smoothstep(uE-.25,uE+.55,r);
+      float v=out0*inn*(.16+.95*str*mix(ring,1.,heat)+.65*hi)*(.34+1.12*heat);
+      vec3 fire=mix(vec3(.30,.008,.006),vec3(1.,.13,.012),smoothstep(.08,.55,v)); fire=mix(fire,vec3(1.,.50,.045),smoothstep(.42,1.05,v)); fire=mix(fire,vec3(1.,.86,.46),smoothstep(1.15,2.2,v));
+      vec3 ice=mix(vec3(.03,.06,.22),vec3(.13,.36,.95),smoothstep(.08,.55,v)); ice=mix(ice,vec3(.72,.86,1.),smoothstep(.5,1.4,v));
+      vec3 c=mix(fire,ice,blue)*v*(.86+.30*uLv)*on+mix(vec3(1.,.55,.12),vec3(.6,.8,1.),blue)*rim*inn*(.25+str)*.62*out0;
+      return vec4(c,clamp(v*2.1,0.,.97)*max(on,rim*.6)); }
+    float star(vec3 d){ vec3 q=d*26., i=floor(q), f=fract(q)-.5; float h=h1(i.xy+i.z*17.3), k=h1(i.yz+i.x*9.1); vec3 o=vec3(k,h1(i.zx+4.),fract(k*7.))*.6-.3; return step(.86,h)*smoothstep(.13,.0,length(f-o))*(.35+k); }
+    void main(){ vec3 ro=vC, rd=normalize(vP-vC); float b0=dot(ro,rd), c0=dot(ro,ro)-2.75*2.75, ds=b0*b0-c0; if(ds<0.) discard; float t0=max(0.,-b0-sqrt(ds));
+      vec3 perp=ro-rd*b0; float imp=length(perp);
+      vec3 p=(ro+rd*t0)/uS, v=rd; float RM=length(p)+.02; vec3 L=cross(p,v); float h2=dot(L,L), tr=1., cap=0., nh=0., bb=sqrt(h2), z=dot(p,N); vec3 col=vec3(0.);
+      for(int i=0;i<72;i++){ float r=length(p); if(r<1.02){ cap=1.; break; } if(r>RM&&dot(p,v)>0.) break;
+        float st=clamp((r-.75)*.16,.045,.75); v+=-1.5*h2*p/(r*r*r*r*r)*st; vec3 q=p+v*st; float z2=dot(q,N);
+        if(z*z2<0.&&tr>.02){ vec3 h=mix(p,q,z/(z-z2)); float rr=length(h); nh+=1.; if(rr>1.5&&rr<8.6&&nh<2.5){ vec4 d=disk(h,rr); col+=d.rgb*tr; tr*=1.-d.a; } }
+        /* brume incandescente au ras du disque */
+        float hz=exp(-abs(z2)*3.2)*exp(-r*.42)*smoothstep(1.4,2.6,r)*(1.-smoothstep(uE-.2,uE+1.2,r)); col+=tr*hz*st*.075*mix(vec3(.95,.10,.02),vec3(.12,.30,.8),smoothstep(-.3,.9,dot(q,Y)/r+.4*dot(q,X)/r));
+        p=q; z=z2; }
+      float fade=1.-smoothstep(1.7,2.65,imp);
+      /* le fin liseré de lumière au bord de l'ombre */
+      if(cap<.5){ float e=exp(-abs(bb-2.62)*11.); float sd=smoothstep(-.5,.9,dot(normalize(perp),X*.45+Y)); col+=tr*e*mix(vec3(1.,.66,.25),vec3(.75,.88,1.),sd)*.75*smoothstep(1.5,3.,uE); vec3 dv=normalize(v); col+=tr*star(dv)*vec3(.85,.9,1.)*fade*uH*.9; }
+      float al=1.-tr; if(cap>.5) al=1.;
+      /* ses yeux : toujours tournés vers celui qui regarde */
+      vec2 s=vec2(dot(perp,normalize(vR)),dot(perp,normalize(vU)))/(uS*2.6)-vec2(uEy.x,uEy.y); s.x=abs(s.x)-.20; float op=max(uEy.z,.04), ey=length(vec2(s.x/.042,s.y/(.072*op)));
+      float eye=1.-smoothstep(.86,1.1,ey), gl=exp(-length(s*vec2(1.,1./mix(.6,1.,op)))*20.)*(.22+.20*uEy.w)*smoothstep(0.,.4,op);
+      float m=cap*max(tr,uEy.w); col=mix(col,vec3(.96),eye*m)+vec3(.75,.82,1.)*gl*m; al=max(al,eye*m);
+      gl_FragColor=vec4(col,al); }` }));
+  hole.position.copy(Cn); hole.renderOrder = 6; hole.frustumCulled = false; g.add(hole);
+  /* le noir qu'il étend autour de lui : tout s'éteint */
+  const cv = document.createElement("canvas"); cv.width = cv.height = 128; { const x = cv.getContext("2d"), G = x.createRadialGradient(64, 64, 0, 64, 64, 64); G.addColorStop(0, "rgba(0,0,0,1)"); G.addColorStop(.55, "rgba(0,0,0,.97)"); G.addColorStop(.8, "rgba(0,0,0,.6)"); G.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = G; x.fillRect(0, 0, 128, 128); }
+  const night = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, depthTest: false, opacity: 0, fog: false })); night.position.copy(Cn); night.renderOrder = 5; night.visible = false; g.add(night);
+  /* braises qui tombent en spirale */
+  const n = 260, a = new Float32Array(n * 4); let sd = 4177; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 4; i++) a[i] = R();
+  const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); eg.setAttribute("aR", new THREE.BufferAttribute(a, 4));
+  const em = new THREE.Points(eg, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 aR; uniform float uT,uSp,uE,uS; varying vec4 vC; void main(){ vec3 N=${f3(N)},X=${f3(X)},Y=${f3(Y)}; float k=fract(aR.x+(uT+uSp*3.)*(.018+.03*aR.y)), r=mix(2.55,.72,k*k*.35+k*.65), a=aR.z*6.283-9.*pow(abs(k),1.4)-uSp*.5; vec3 p=(X*cos(a)+Y*sin(a))*r+N*(aR.w-.5)*.42*r*(1.-k*.8);
+      vec4 mv=modelViewMatrix*vec4(p,1.), c=modelViewMatrix*vec4(0.,0.,0.,1.); vec3 d=normalize(mv.xyz); float im=length(c.xyz-d*dot(c.xyz,d)), sc=length(modelMatrix[0].xyz); float hid=(length(mv.xyz)>length(c.xyz)&&im<uS*2.75*sc)?0.:1.;
+      float bl=smoothstep(-.2,.9,.8*sin(a)+.5*cos(a)); vC=vec4(mix(vec3(1.,.30,.05),vec3(.45,.68,1.),bl),hid*smoothstep(0.,.12,k)*(1.-smoothstep(.85,1.,k))*(1.-smoothstep(uE-.3,uE+.3,r/uS))*(.35+.65*aR.w)); gl_Position=projectionMatrix*mv; gl_PointSize=clamp((.8+2.*aR.y*aR.y)*26.*sc/2.3/length(mv.xyz)*2.3,1.,9.); }`,
+    fragmentShader: "varying vec4 vC; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(vC.rgb*2.,vC.a*smoothstep(.5,.05,d)); }" })); em.position.copy(Cn); em.renderOrder = 7; em.frustumCulled = false; g.add(em);
+  return (t, k = 99, lv = 0) => { const on = k < 50; U.uT.value = t; U.uLv.value = lv;
+    /* snd/ix.mp3 : cinq coups secs (0,35-0,55) qui le font trembler, puis la note qui descend (0,6-3,6) : il avale sa lumière ; silence, il ne reste que ses yeux ; le feu se rallume (4,9-6,8) */
+    const hit = on ? sm(.33, .37, k) * (1 - sm(.52, .85, k)) : 0, suck = on ? sm(.45, 3.5, k) : 0, back = on ? sm(4.9, 6.8, k) : 1, dark = on ? sm(1.0, 3.5, k) * (1 - sm(5.0, 6.9, k)) : 0;
+    U.uE.value = !on ? 9 : k < 4.4 ? mix(9, .4, suck) : mix(.4, 9, back); U.uSp.value = on ? 3.4 * Math.pow(sm(.3, 3.9, k), 2) + 1.4 * sm(4.8, 7.6, k) : 0; hole.position.set(.035 * hit * Math.sin(k * 85), .35 + .025 * hit * Math.sin(k * 85 + 1.3), 0);
+    U.uS.value = .30 * (1 + .012 * Math.sin(t * .9) + .16 * dark + .05 * hit); U.uH.value = 1 - dark; night.visible = dark > .001; night.material.opacity = dark; night.scale.setScalar(17);
+    const bl = Math.sin(t * .7) > .985 && !on ? 0 : 1, wink = on ? 1 - sm(4.10, 4.20, k) * (1 - sm(4.27, 4.42, k)) : bl, wide = 1 + .22 * dark; U.uEy.value.set(.10 * Math.sin(t * .41) * (1 - dark), .10 + .035 * Math.sin(t * .6), wink * wide, dark); };
+}
