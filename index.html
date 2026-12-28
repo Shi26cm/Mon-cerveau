@@ -292,10 +292,11 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 @media (prefers-reduced-motion: reduce) { .home.drop * { animation: none !important; } }
 
 /* Ouverture d'un personnage : la carte jaillit, file vers l'écran puis est coupée (enchaînée si avant-première) */
-/* mode spectacle (danse de HooH) */
-.carte.spectacle > :not(.cv):not(.cspec), .carte.spectacle .clabel { opacity: 0 !important; pointer-events: none !important; transition: opacity .7s; }
-.cspec { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; text-align: center; font-family: var(--body); font-size: 16px; color: #e9e4f7; text-shadow: 0 1px 8px #000; opacity: 0; pointer-events: none; z-index: 3; }
-.carte.spectacle .cspec { animation: cspec 5s .8s both; } @keyframes cspec { 0%, 100% { opacity: 0; } 18%, 75% { opacity: .85; } }
+/* la danse de HooH, en plein écran */
+.cdanse { position: fixed; inset: 0; z-index: 70; background: #000; opacity: 0; transition: opacity .85s ease; overflow: hidden; } .cdanse.on { opacity: 1; } .cdanse.off { opacity: 0; transition-duration: .7s; pointer-events: none; }
+.cdanse::before { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #ffe9c2; box-shadow: 0 0 14px 5px rgba(255,205,130,.55), 0 0 50px 18px rgba(255,190,110,.2); animation: cdluc 2.2s ease-in-out infinite; } .cdanse.go::before { animation: none; opacity: 0; transition: opacity .8s; } @keyframes cdluc { 0%, 100% { transform: translateY(6px) scale(.6); opacity: .25; } 50% { transform: translateY(-8px) scale(1); opacity: .95; } }
+.cdanse .ibox { position: absolute; inset: 0; }
+.cdskip { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 20px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(0,0,0,.45); color: rgba(255,255,255,.82); font: 500 15px var(--ui); cursor: pointer; } .cdskip:hover { background: rgba(255,255,255,.14); } .cdskip:focus-visible { outline: 2px solid #e6c98a; outline-offset: 3px; }
 @media (max-width: 820px) { .carte.anord .cpanel { max-height: 42%; } }
 /* Cinématiques 3D (fx.js) : sous-titres */
 .fxcap { position: absolute; left: 0; right: 0; bottom: 9%; margin: 0; padding: 0 24px; z-index: 6; text-align: center; pointer-events: none; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: clamp(17px, 2.3vw, 27px); color: #fff; text-shadow: 0 0 18px rgba(0,0,0,.95), 0 2px 5px rgba(0,0,0,.9); visibility: hidden; }
@@ -602,10 +603,11 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     const api = {
       get on() { return on; },
       // un vrai fichier son (voix des Anords) ; d < 0 : on le prépare seulement
+      voicePos(src) { return vcur && vcur._src === src && ctx.state === "running" ? Math.max(-.2, ctx.currentTime - vcur._t0) : null; },
       hush() { vid++; if (!vcur) return; const s = vcur, g = vgain; vcur = null; try { g.gain.setTargetAtTime(0, ctx.currentTime, .22); s.stop(ctx.currentTime + 1.2); } catch (e) {} },
       voice(src, d = 0, off = 0, gain = 1.1) { const get = async () => { voices[src] ||= fetch(src).then(r => r.arrayBuffer()); const b = await voices[src]; if (!ctx) return null; return vbuf[src] ||= await ctx.decodeAudioData(b.slice(0)); };
         if (d < 0) { get().catch(() => { delete voices[src]; }); return; } if (!ok()) return; const t0 = performance.now(), my = ++vid; if (vcur) { try { vcur.stop(); } catch (e) {} vcur = null; }
-        get().then(b => { if (!b || my !== vid || !on) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = gain; s.buffer = b; s.connect(g); g.connect(master); s.start(ctx.currentTime + Math.max(0, d - (performance.now() - t0) / 1000), off); vcur = s; vgain = g; }).catch(e => { delete voices[src]; console.warn("son indisponible :", src, e); }); },
+        get().then(b => { if (!b || my !== vid || !on) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = gain; s.buffer = b; s.connect(g); g.connect(master); const w0 = ctx.currentTime + Math.max(0, d - (performance.now() - t0) / 1000); s.start(w0, off); s._src = src; s._t0 = w0 - off; vcur = s; vgain = g; }).catch(e => { delete voices[src]; console.warn("son indisponible :", src, e); }); },
       enable(v) { on = !!v; try { localStorage.setItem("mc-sound", on ? "on" : "off"); } catch (e) {} if (on) ensure(); else { api.ambience(false); api.chainLoop(false); if (vcur) { try { vcur.stop(); } catch (e) {} vcur = null; } } },
       unlock() { if (on) ensure(); },
       // une carte qui claque / glisse
