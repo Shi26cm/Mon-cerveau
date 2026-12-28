@@ -865,15 +865,6 @@ export async function initCarte(root, opts = {}) {
         const rail = add(g, new THREE.Mesh(new THREE.TorusGeometry(1.6, .04, 6, 80), S(c, .5)), 0, -1.1, 0); rail.rotation.x = Math.PI / 2;
         const tr = add(g, new THREE.Group()); [0, 1, 2].forEach(k => add(tr, new THREE.Mesh(new THREE.BoxGeometry(.28, .18, .16), S(k ? 0xc84a4a : 0xffffff, .5)), 0, 0, -k * .3));
         return t => { B.r.rotation.z = .25 + .1 * Math.sin(t * 1.5); B.l.rotation.x = -.6; const a = t * .8; tr.position.set(Math.cos(a) * 1.6, -1, Math.sin(a) * 1.6); tr.rotation.y = -a; uni.opacity = .7 + .15 * Math.sin(t * 1.5); }; },
-      // Équilibre : HooH, sans visage ; le corps est exactement moitié blanc, moitié noir
-      equilibre: (g, c) => { const W = S(0xf4f4ff, .35, { metalness: .3, side: THREE.DoubleSide }), K = std(0x0b0b10, { metalness: .5, roughness: .3, emissive: 0x15152a, emissiveIntensity: .4, side: THREE.DoubleSide });
-        const prof = [[0, 0], [.55, 0], [.42, .6], [.28, 1.3], [.22, 1.72], [0, 1.8]].map(p => new THREE.Vector2(p[0], p[1]));
-        [[W, 0], [K, Math.PI]].forEach(([m, st]) => { add(g, new THREE.Mesh(new THREE.LatheGeometry(prof, 12, st, Math.PI), m), 0, -1.2, 0); add(g, new THREE.Mesh(new THREE.SphereGeometry(.26, 18, 14, st, Math.PI), m), 0, .86, 0); });
-        add(g, new THREE.Mesh(new THREE.CircleGeometry(.17, 24), new THREE.MeshBasicMaterial({ color: 0x5a5a6a })), 0, .86, .262);
-        const arms = [[-1, K], [1, W]].map(([s, m]) => { const p = add(g, new THREE.Group(), s * .27, .46, 0); add(p, new THREE.Mesh(new THREE.CapsuleGeometry(.065, .72, 4, 8), m), 0, -.4, 0); const h = add(p, new THREE.Group(), 0, -.82, 0);
-          add(h, new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .5, 4), M(0xffffff, 1.2)), 0, -.25, 0); add(h, new THREE.Mesh(new THREE.CylinderGeometry(.24, .16, .06, 16), s < 0 ? W : K), 0, -.5, 0); return [p, h, s]; });
-        const ha = [[W, 0], [K, Math.PI]].map(([m, st]) => add(g, new THREE.Mesh(new THREE.TorusGeometry(.5, .03, 6, 40, Math.PI), m), 0, .9, -.15)); ha[1].rotation.z = Math.PI;
-        return t => { const k = Math.sin(t * .9) * .15; arms.forEach(([p, h, s]) => { p.rotation.z = s * 1.57 + k; h.rotation.z = -(s * 1.57 + k); }); ha[0].rotation.z = t * .2; ha[1].rotation.z = t * .2 + Math.PI; if (g.userData.base === undefined) g.userData.base = g.rotation.y; g.rotation.y = g.userData.base + Math.sin(t * .35) * 1.7; }; },
       finalite: (g) => { const cube = add(g, new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshStandardMaterial({ color: 0x08080c, metalness: .9, roughness: .2 })));
         [0, 1].forEach(c => { const ch = chain(.95, 16, .12, steel); ch.rotation.z = c ? .8 : -.8; g.add(ch); }); return t => cube.rotation.y = t * .1; }
     };
