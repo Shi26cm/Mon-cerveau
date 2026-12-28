@@ -653,7 +653,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   const getFx = () => fxP || (fxP = import("./fx.js").then(async m => { const fx = m.createFX({ SFX }); fxBack = await fx.loadImg("data:image/svg+xml," + encodeURIComponent(cardBackSVG())); return fx; }).catch(e => { console.warn("cinématiques 3D indisponibles :", e); return null; }));
   const fxSoon = ms => Promise.race([getFx(), new Promise(r => setTimeout(() => r(null), ms))]);
   /* on compile les effets pendant que l'écran d'entrée attend */
-  const warmFx = () => getFx().then(async fx => { if (!fx) return; for (const n of ["card", "warp", "fybilis", "persos", "dcu", "mods", "rixia"]) { await new Promise(r => setTimeout(r, 60)); try { fx.warm(n); } catch (e) { console.warn(e); } } ["fybilis", "persos"].forEach(u => fxImgs(u).forEach(x => { new Image().src = x; })); });
+  const warmFx = () => getFx().then(async fx => { if (!fx) return; for (const n of ["card", "warp", "quasar", "fybilis", "persos", "dcu", "mods", "rixia"]) { await new Promise(r => setTimeout(r, 60)); try { fx.warm(n); } catch (e) { console.warn(e); } } ["fybilis", "persos"].forEach(u => fxImgs(u).forEach(x => { new Image().src = x; })); });
   const fxImgs = u => { const L = (u === "fybilis" ? index.fybilis || [] : Object.values(index).flat().filter(s => !s.id.startsWith("mods") && !s.id.startsWith("dcu"))).filter(s => s.img && !s.locked).map(s => s.img); return [...new Set(L)].sort(() => Math.random() - .5).slice(0, 24); };
 
   /* Écran d'entrée : il faut un geste pour avoir le droit de jouer du son */
@@ -1206,13 +1206,14 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   }
 
   /* Animation à l'ouverture d'un personnage */
-  function cardFx(img, locked, title, cover) {
+  function cardFx(img, locked, title, cover, scene = "card") {
+    const pt = scene === "quasar" && lastPt && performance.now() - lastPt.t < 2500 ? { x: lastPt.x, y: lastPt.y } : {};
     ["cardfx", "unifx"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
     const ov = document.createElement("div"); ov.id = "cardfx"; document.body.appendChild(ov);
     let over = false, fx = null; const close = () => { if (over) return; over = true; if (fx) fx.stop(); cover(); ov.remove(); };
     ov.addEventListener("click", close);
     fxSoon(1200).then(async f => { if (over || !ov.isConnected) return; if (!f) { close(); cardFx2D(img, locked); return; } fx = f;
-      await f.play("card", ov, { srcs: [img], back: fxBack, title, mode: locked ? "lock" : "cut", at: [[.34, cover]], isOver: () => over || !ov.isConnected }); close(); }).catch(e => { console.warn(e); close(); });
+      await f.play(scene, ov, { ...pt, srcs: [img], back: fxBack, title, mode: locked ? "lock" : "cut", at: [[scene === "quasar" ? .42 : .34, cover]], isOver: () => over || !ov.isConnected }); close(); }).catch(e => { console.warn(e); close(); });
   }
   function cardFx2D(img, locked) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
@@ -1656,8 +1657,8 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     const cover = () => { if (shown || id !== navId) return; shown = true; route(); };
     ["unifx", "cardfx"].forEach(x => { const e = document.getElementById(x); if (e) e.click(); });
     if (firstRoute || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return cover();
-    const u = h.split("-")[0], s = /^(fybilis-perso-|persos-)/.test(h) && index[u] && index[u].find(x => x.id === h);
-    if (s && s.img) return cardFx(s.img, !!s.locked, s.title, cover);
+    const u = h.split("-")[0], s = /^(fybilis-perso-|persos-|dcu-race-)/.test(h) && index[u] && index[u].find(x => x.id === h);
+    if (s && s.img) return cardFx(s.img, !!s.locked, s.title, cover, u === "dcu" ? "quasar" : "card");
     if ((DATA[h] || h === "carte") && lastU !== h && UFX[h]) return uniFx(h, cover);
     cover();
   }
