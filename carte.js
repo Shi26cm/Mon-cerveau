@@ -851,25 +851,6 @@ export async function initCarte(root, opts = {}) {
         const wings = [-1, 1].map(s => { const p = add(I, new THREE.Group(), s * .15, .5, .5); const w = add(p, new THREE.Mesh(new THREE.CircleGeometry(.7, 16), glass(c, .25, .6)), s * .6, 0, -.4); w.scale.set(.6, 1, 1); w.rotation.x = -Math.PI / 2; return [p, s]; });
         return t => { eggs.forEach(([e, p, o], i) => { const k = Math.max(0, Math.sin(t * 1.5 + o)); e.position.set(p.x + Math.sin(t * 30 + i) * .02 * k, p.y, p.z); e.scale.set(1 + .15 * k, 1.3 + .25 * k, 1 + .15 * k); });
           wings.forEach(([p, s], i) => p.rotation.z = s * (.3 + .4 * Math.sin(t * 25 + i))); legs.forEach(([p, s, k]) => p.rotation.y = Math.sin(t * 3 + k * 2 + (s > 0 ? Math.PI : 0)) * .25); sac.scale.set(1 + .04 * Math.sin(t * 2), .85 + .04 * Math.sin(t * 2), 1.5); }; },
-      // Ordre : un pantin dirigé par des fils qui montent vers un endroit inconnu
-      ordre: (g, c) => { const wood = S(0xe8dcc8, .2, { roughness: .6 }), joint = S(c, .5), P = add(g, new THREE.Group());
-        const torso = add(P, new THREE.Mesh(new THREE.BoxGeometry(.5, .75, .28), wood), 0, .15, 0), head = add(P, new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 12), wood), 0, .8, 0);
-        add(P, new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), joint), 0, .58, 0);
-        const limb = (x, y, len, arm) => { const a = add(P, new THREE.Group(), x, y, 0); add(a, new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), joint)); const up = add(a, new THREE.Mesh(new THREE.CylinderGeometry(.06, .055, len, 8), wood), 0, -len / 2, 0);
-          const b = add(a, new THREE.Group(), 0, -len, 0); add(b, new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), joint)); add(b, new THREE.Mesh(new THREE.CylinderGeometry(.05, .045, len, 8), wood), 0, -len / 2, 0); const tip = add(b, new THREE.Group(), 0, -len, 0); return { a, b, tip }; };
-        const L = [limb(-.34, .45, .38, 1), limb(.34, .45, .38, 1), limb(-.15, -.25, .45), limb(.15, -.25, .45)];
-        const bar = add(g, new THREE.Group(), 0, 3.4, 0); add(bar, new THREE.Mesh(new THREE.BoxGeometry(1.2, .06, .06), S(0x3a3048, .2))); add(bar, new THREE.Mesh(new THREE.BoxGeometry(.06, .06, .8), S(0x3a3048, .2)));
-        add(g, new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0x000000 })), 0, 4.3, 0);
-        add(g, sprite(0x000000, 3, .9), 0, 4.3, 0);
-        const anchors = [head, L[0].tip, L[1].tip, L[2].b, L[3].b], tops = [V(0, 3.4, 0), V(-.6, 3.4, 0), V(.6, 3.4, 0), V(0, 3.4, .4), V(0, 3.4, -.4)];
-        const lines = anchors.map(() => { const geo = new THREE.BufferGeometry().setFromPoints([V(), V(), V()]); const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6), transparent: true, opacity: .8, toneMapped: false })); g.add(l); return l; });
-        const tmp = V(), inv = new THREE.Matrix4();
-        return t => { P.position.y = Math.sin(t * 1.6) * .12; P.rotation.y = Math.sin(t * .7) * .3; bar.rotation.z = Math.sin(t * 1.3) * .15; bar.rotation.x = Math.sin(t * 1.1) * .1;
-          L[0].a.rotation.z = -.3 - .5 * Math.abs(Math.sin(t * 1.3)); L[0].b.rotation.z = -.5 * Math.abs(Math.sin(t * 1.3)); L[1].a.rotation.z = .3 + .5 * Math.abs(Math.sin(t * 1.3 + 1.5)); L[1].b.rotation.z = .5 * Math.abs(Math.sin(t * 1.3 + 1.5));
-          L[2].a.rotation.x = Math.sin(t * 1.6) * .4; L[3].a.rotation.x = -Math.sin(t * 1.6) * .4; L[2].b.rotation.x = Math.max(0, -Math.sin(t * 1.6)) * .6; L[3].b.rotation.x = Math.max(0, Math.sin(t * 1.6)) * .6;
-          g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
-          lines.forEach((l, i) => { const a = anchors[i].getWorldPosition(tmp).applyMatrix4(inv), p = l.geometry.attributes.position, top = tops[i].clone().applyEuler(bar.rotation).add(bar.position);
-            p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, top.x, top.y, top.z); p.setXYZ(2, 0, 4.3, 0); p.needsUpdate = true; }); }; },
       // Beauté : une fleur aux pétales en feu
       beaute: (g, c) => { const stem = S(0x2f7a32, .25), fm = col => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(1.5), transparent: true, opacity: .5, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false });
         const curve = new THREE.CatmullRomCurve3([V(0, -1.2, 0), V(.15, -.4, 0), V(-.1, .3, 0), V(0, .8, 0)]); add(g, new THREE.Mesh(new THREE.TubeGeometry(curve, 20, .06, 8), stem));
