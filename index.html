@@ -598,9 +598,9 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     const api = {
       get on() { return on; },
       // un vrai fichier son (voix des Anords) ; d < 0 : on le prépare seulement
-      voice(src, d = 0, off = 0) { const get = async () => { voices[src] ||= fetch(src).then(r => r.arrayBuffer()); const b = await voices[src]; if (!ctx) return null; return vbuf[src] ||= await ctx.decodeAudioData(b.slice(0)); };
+      voice(src, d = 0, off = 0, gain = 1.1) { const get = async () => { voices[src] ||= fetch(src).then(r => r.arrayBuffer()); const b = await voices[src]; if (!ctx) return null; return vbuf[src] ||= await ctx.decodeAudioData(b.slice(0)); };
         if (d < 0) { get().catch(() => { delete voices[src]; }); return; } if (!ok()) return; const t0 = performance.now(), my = ++vid; if (vcur) { try { vcur.stop(); } catch (e) {} vcur = null; }
-        get().then(b => { if (!b || my !== vid || !on) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.1; s.buffer = b; s.connect(g); g.connect(master); s.start(ctx.currentTime + Math.max(0, d - (performance.now() - t0) / 1000), off); vcur = s; }).catch(e => { delete voices[src]; console.warn("son indisponible :", src, e); }); },
+        get().then(b => { if (!b || my !== vid || !on) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = gain; s.buffer = b; s.connect(g); g.connect(master); s.start(ctx.currentTime + Math.max(0, d - (performance.now() - t0) / 1000), off); vcur = s; }).catch(e => { delete voices[src]; console.warn("son indisponible :", src, e); }); },
       enable(v) { on = !!v; try { localStorage.setItem("mc-sound", on ? "on" : "off"); } catch (e) {} if (on) ensure(); else { api.ambience(false); api.chainLoop(false); if (vcur) { try { vcur.stop(); } catch (e) {} vcur = null; } } },
       unlock() { if (on) ensure(); },
       // une carte qui claque / glisse

@@ -271,8 +271,8 @@ export async function initCarte(root, opts = {}) {
   const panel = root.querySelector(".cpanel"), pbody = panel.querySelector(".cpbody");
   const list = root.querySelector(".clist");
   /* voix des Anords : un son par voie, joué au clic ; « env » = son volume toutes les 0,25 s, pour que la figure bouge avec lui */
-  const VOICE = { harmonie: { src: "./snd/xipe.mp3", env: [.19, .26, .17, .13, .27, .15, .09, .09, .08, .08, .06, .05, .04, .03, .02, .03, .02, 0] }, abondance: { src: "./snd/yaoshi.mp3", off: .5, env: [.03, .22, .15, .14, .13, .13, .12, .12, .12, .11, .05, .02, .02, .01, 0] } }, callT = {};
-  const callAnord = v => { callT[v] = performance.now(); if (VOICE[v]) sfx("voice", VOICE[v].src, .25, VOICE[v].off || 0); else sfx("chime", .1, 523.3); };
+  const VOICE = { harmonie: { src: "./snd/xipe.mp3", env: [.19, .26, .17, .13, .27, .15, .09, .09, .08, .08, .06, .05, .04, .03, .02, .03, .02, 0] }, abondance: { src: "./snd/yaoshi.mp3", off: .5, env: [.03, .22, .15, .14, .13, .13, .12, .12, .12, .11, .05, .02, .02, .01, 0] }, chasse: { src: "./snd/lan.mp3", off: .42, gain: .6, env: [.02, .04, .12, .14, .32, .36, .15, .09, .05, .05, .03, .02, 0] } }, callT = {};
+  const callAnord = v => { callT[v] = performance.now(); if (VOICE[v]) sfx("voice", VOICE[v].src, .25, VOICE[v].off || 0, VOICE[v].gain || 1.1); else sfx("chime", .1, 523.3); };
   const voiceLv = (v, k) => { const e = VOICE[v] && VOICE[v].env, i = (k - .25) / .25; if (!e || i < 0 || i >= e.length - 1) return 0; const j = Math.floor(i); return (e[j] + (e[j + 1] - e[j]) * (i - j)) / Math.max(...e); };
   let flyTo = null, highlight = null;
   const openLink = url => { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); sfx("chime", 0, 880); };
