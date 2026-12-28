@@ -839,16 +839,6 @@ export async function initCarte(root, opts = {}) {
       B.l = arm(-1); B.r = arm(1); return B; };
     const hand = (B, s) => { const p = new THREE.Group(); p.position.y = -.82; (s < 0 ? B.l : B.r).add(p); return p; };
     const build = {
-      // Allégresse : Aha, un corps chaotique et ses 4 masques (comique, colérique, tragique, horrifique)
-      allegresse: (g) => { const B = body(g, { mat: S(0x6a1a6a, .4), headMat: S(0x111111, .1), spread: 1.1 }); B.head.visible = false; // pas de tête : seulement les masques
-        const motley = add(g, new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.58, 0], [.44, .6], [.3, 1.1], [0, 1.15]].map(p => new THREE.Vector2(p[0], p[1])), 8), new THREE.MeshStandardMaterial({ color: 0xffcf3a, emissive: 0xffcf3a, emissiveIntensity: .4, wireframe: true })), 0, -1.2, 0);
-        const masks = [[0xffe066, 1], [0xff3b3b, -1], [0x5ea8ff, 0], [0xb04bff, 2]].map(([mc, mood], i) => { const m = new THREE.Group(); const f = new THREE.Mesh(new THREE.SphereGeometry(.24, 16, 10, 0, Math.PI), S(mc, .6, { side: THREE.DoubleSide })); m.add(f);
-          [-1, 1].forEach(s => add(m, new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0x000000 })), s * .09, .06, .22));
-          const mouth = add(m, new THREE.Mesh(new THREE.TorusGeometry(.08, .02, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x000000 })), 0, -.07, .22); mouth.rotation.z = mood === 1 ? Math.PI : 0; if (mood === 2) { mouth.geometry = new THREE.TorusGeometry(.06, .02, 6, 12); }
-          g.add(m); return m; });
-        const orb = add(g, new THREE.Group()); for (let i = 0; i < 8; i++) { const card = new THREE.Mesh(new THREE.BoxGeometry(.26, .38, .02), S(i % 2 ? 0xffffff : 0xff3b3b, .35)); card.position.set(Math.cos(i / 8 * 6.28) * 1.6, Math.sin(i * 2) * .5, Math.sin(i / 8 * 6.28) * 1.6); orb.add(card); }
-        return t => { masks.forEach((m, i) => { const a = t * .9 + i * 1.57; m.position.set(Math.cos(a) * .55, .9 + Math.sin(t * 2 + i) * .1, Math.sin(a) * .55); m.rotation.y = -a + Math.PI / 2; });
-          orb.rotation.y = -t * .7; orb.children.forEach((o, i) => o.rotation.set(t * (1 + i * .2), t, 0)); motley.rotation.y = t * .6; B.l.rotation.z = -1.1 - .5 * Math.sin(t * 3); B.r.rotation.z = 1.1 + .5 * Math.sin(t * 2.3); g.rotation.z = Math.sin(t * 1.7) * .08; }; },
       // Souvenir : un corps de glace, éclats sur les épaules, un orbe de mémoire entre les mains
       souvenir: (g, c) => { const ice = glass(c, .55, .45); const B = body(g, { mat: ice, headGeo: new THREE.OctahedronGeometry(.3), headMat: glass(0xffffff, .8, .6), spread: -.25 });
         [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.OctahedronGeometry(.12), ice); sp.scale.set(.6, 3 - k * .7, .6); add(g, sp, s * (.25 + k * .1), .55 + k * .05, -.05).rotation.z = -s * (.4 + k * .3); } });
