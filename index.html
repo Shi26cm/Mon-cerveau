@@ -291,6 +291,11 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 @media (prefers-reduced-motion: reduce) { .home.drop * { animation: none !important; } }
 
 /* Ouverture d'un personnage : la carte jaillit, file vers l'écran puis est coupée (enchaînée si avant-première) */
+/* Cinématiques 3D (fx.js) : sous-titres */
+.fxcap { position: absolute; left: 0; right: 0; bottom: 9%; margin: 0; padding: 0 24px; z-index: 6; text-align: center; pointer-events: none; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: clamp(17px, 2.3vw, 27px); color: #fff; text-shadow: 0 0 18px rgba(0,0,0,.95), 0 2px 5px rgba(0,0,0,.9); visibility: hidden; }
+.fxcap span { display: inline-block; opacity: 0; }
+.fxcap.nm { bottom: 7%; font-style: normal; font-size: clamp(26px, 5vw, 58px); letter-spacing: .12em; text-transform: uppercase; }
+.fxcap.nm.lo { font-family: var(--ui); font-size: clamp(14px, 2vw, 21px); letter-spacing: .2em; bottom: 16%; }
 #cardfx { position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: pointer; perspective: 900px; }
 #cardfx .veil { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 50%, rgba(36,18,63,.94), rgba(5,4,10,.97)); }
 #cardfx .card { position: absolute; left: 50%; top: 50%; width: var(--cw); height: calc(var(--cw) * 4 / 3); margin: calc(var(--cw) * -2 / 3) 0 0 calc(var(--cw) * -.5); transform-style: preserve-3d; }
@@ -642,13 +647,22 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   addEventListener("pointerdown", () => SFX.unlock(), true);
   addEventListener("keydown", () => SFX.unlock(), true);
 
+
+  /* Moteur de cinématiques 3D (fx.js) : chargé une fois ; en cas de souci, les anciennes animations 2D prennent le relais */
+  let fxP = null, fxBack = null;
+  const getFx = () => fxP || (fxP = import("./fx.js").then(async m => { const fx = m.createFX({ SFX }); fxBack = await fx.loadImg("data:image/svg+xml," + encodeURIComponent(cardBackSVG())); return fx; }).catch(e => { console.warn("cinématiques 3D indisponibles :", e); return null; }));
+  const fxSoon = ms => Promise.race([getFx(), new Promise(r => setTimeout(() => r(null), ms))]);
+  /* on compile les effets pendant que l'écran d'entrée attend */
+  const warmFx = () => getFx().then(async fx => { if (!fx) return; for (const n of ["card", "warp", "fybilis", "persos", "dcu", "mods", "rixia"]) { await new Promise(r => setTimeout(r, 60)); try { fx.warm(n); } catch (e) { console.warn(e); } } });
+  const fxImgs = u => { const L = (u === "fybilis" ? index.fybilis || [] : Object.values(index).flat().filter(s => !s.id.startsWith("mods") && !s.id.startsWith("dcu"))).filter(s => s.img && !s.locked).map(s => s.img); return [...new Set(L)].sort(() => Math.random() - .5).slice(0, 24); };
+
   /* Écran d'entrée : il faut un geste pour avoir le droit de jouer du son */
   function playIntro() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
     return new Promise(res => {
       const g = document.createElement("div"); g.id = "gate";
       g.innerHTML = `<div class="gbox"><p class="gk">Bienvenue dans</p><p class="gt">Mon cerveau<small>(un gros bordel)</small></p><div class="gbtns"><button type="button" data-s="1">🔊 Entrer avec le son</button><button type="button" data-s="0">🔇 Sans le son</button></div></div>`;
-      document.body.appendChild(g);
+      document.body.appendChild(g); setTimeout(warmFx, 150);
       g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); SFX.enable(b.dataset.s === "1"); updSnd();
         g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }).onfinish = () => g.remove(); res(); });
     }).then(playIntro3D);
@@ -669,7 +683,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     const prom = new Promise(r => done = r);
     const release = () => { if (!released) { released = true; done(); } };
     const cleanup = () => { SFX.ambience(false); removeEventListener("keydown", onKey); cancelAnimationFrame(raf); cancelAnimationFrame(raf2); T.forEach(clearTimeout); try { renderer && renderer.dispose(); } catch (e) {} ov.remove(); };
-    const end = () => { if (finished) return; finished = true; cleanup(); release(); };
+    const end = () => { if (finished) return; finished = true; if (fxP) fxP.then(f => f && f.stop()); cleanup(); release(); };
     ov.addEventListener("click", end);
     T.push(setTimeout(() => { if (!started) end(); }, 8000));
     const wait = ms => new Promise(r => T.push(setTimeout(r, ms)));
@@ -680,6 +694,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       const { RenderPass } = await import("three/addons/postprocessing/RenderPass.js");
       const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
       const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
+      const { ShaderPass } = await import("three/addons/postprocessing/ShaderPass.js");
       if (finished) return;
       const W = innerWidth, H = innerHeight, aspect = W / H;
       renderer = new THREE.WebGLRenderer({ canvas: ov.querySelector("canvas"), antialias: true });
@@ -695,6 +710,15 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       composer.addPass(new RenderPass(scene, camera));
       composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.6, 0.4, 0.92));
       composer.addPass(new OutputPass());
+      // l'optique : aberration des couleurs, flou de vitesse, vignette et grain, qui réagissent aux gestes
+      const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, ca: { value: 0 }, rb: { value: 0 }, tm: { value: 0 }, op: { value: 0 } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
+        fragmentShader: `uniform sampler2D tDiffuse;uniform float ca,rb,tm,op;varying vec2 vUv;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+        void main(){vec2 v=vUv-.5;float q=length(v)*1.6;float j=h(gl_FragCoord.xy+fract(tm)*61.);vec3 s=vec3(0.);
+          if(rb>.004){for(int i=0;i<8;i++){float k=(float(i)+j)/8.;float a=ca*(k*2.-1.)*q;vec3 w=clamp(vec3(k*2.-.7,1.-abs(k*2.-1.),1.3-k*2.),0.,1.);s+=texture2D(tDiffuse,.5+v*(1.-rb*k*q)*(1.+a)).rgb*w;}s/=vec3(2.84,4.,2.84);}
+          else s=vec3(texture2D(tDiffuse,.5+v*(1.+ca*q)).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,.5+v*(1.-ca*q)).b);
+          s*=1.-.55*smoothstep(.55,1.25,q);s+=(j-.5)*.03;gl_FragColor=vec4(s*op,1.);}` });
+      composer.addPass(lens);
+      const LZ = { ca: 0, rb: 0 }, kick = (ca, rb = 0) => { LZ.ca = Math.max(LZ.ca, ca); LZ.rb = Math.max(LZ.rb, rb); };
 
       // lumières
       scene.add(new THREE.AmbientLight(0x9988cc, 0.6));
@@ -713,6 +737,13 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
           gr.addColorStop(0, hex); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
         [["rgba(150,70,255,.55)", -6, 1, -9, 14], ["rgba(80,220,255,.35)", 7, 3, -10, 12], ["rgba(255,60,190,.35)", 2, -4, -8, 11]].forEach(([h, x, y, z, s]) => {
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: neb(h), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); scene.add(sp); }); }
+
+      // poussière d'étoiles qui tourbillonne autour des mains
+      const dust = (() => { const N = 520, a = new Float32Array(N * 4), pz = new Float32Array(N * 3); for (let i = 0; i < N; i++) a.set([Math.random() * 6.283, .5 + Math.pow(Math.random(), .7) * 4.5, Math.random() * 3.6 - 1.4, Math.random()], i * 4);
+        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pz, 3)); g.setAttribute("aD", new THREE.BufferAttribute(a, 4));
+        const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uH: { value: H } },
+          vertexShader: `attribute vec4 aD;uniform float uT,uH;varying float vR,vB,vF;void main(){float a=aD.x+uT*(.55/aD.y+.05);vec3 p=vec3(cos(a)*aD.y,aD.z+sin(uT*.7+aD.w*20.)*.25,sin(a)*aD.y);vec4 mv=modelViewMatrix*vec4(p,1.);float d=-mv.z;vB=clamp(abs(d-4.8)/3.5,0.,1.);vR=aD.w;vF=.5+.5*sin(uT*(1.+aD.w*3.)+aD.w*50.);gl_PointSize=uH*(.006+.03*vB*vB)*(3./max(.4,d));gl_Position=projectionMatrix*mv;}`,
+          fragmentShader: `varying float vR,vB,vF;void main(){float r=length(gl_PointCoord-.5)*2.;float a=mix(exp(-r*r*5.),smoothstep(1.,.8,r)*.12,vB)*vF*step(r,1.);gl_FragColor=vec4(mix(vec3(.5,.9,1.),vec3(1.,.45,.9),vR)*1.6*a,a);}` })); m.frustumCulled = false; scene.add(m); return m; })();
 
       // textures des cartes
       const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
@@ -810,7 +841,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
           c.q.flip = f0 + Math.PI; c.q.y = ym - h; c.q.x = cx;
           tw(700, t => { const th = Math.PI * t; c.p.x = cx + h * Math.sin(th); c.p.y = ym + h * Math.cos(th) + .5 * Math.sin(th); c.p.flip = f0 + th; }); });
         order.reverse();
-        SFX.whoosh(0, .55, .45); SFX.card(.64, 1.5);
+        SFX.whoosh(0, .55, .45); SFX.card(.64, 1.5); T.push(setTimeout(() => kick(.018, .06), 620));
         go(L, { rz: L.q.rz, open: L.q.open }, 700, { bump: { rz: -.5, y: .35, open: .95 } });
         await wait(760);
       };
@@ -827,7 +858,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
           for (let q = 0; q < m; q++) { if (fa && i < A.length) seq.push(A[i++]); else if (!fa && j < B.length) seq.push(B[j++]); } }
         const d = 42;
         go(L, { open: 1 }, 200); go(R, { open: 1 }, 200);
-        SFX.riffle(.2, n, d / 1000, 1.1);
+        SFX.riffle(.2, n, d / 1000, 1.1); T.push(setTimeout(() => kick(.02, .07), 200 + n * d));
         seq.forEach((ci, k) => go(C(ci), { x: (Math.random() - .5) * .04, y: cy(k), flip: f, yaw: (Math.random() - .5) * .08 }, 300, { delay: k * d, ease: E.in }));
         go(L, { x: -.62 }, n * d); go(R, { x: .62 }, n * d);
         await wait(n * d + 320);
@@ -864,6 +895,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
         tws = tws.filter(w => !w.done);
         cards.forEach(applyCard); applyHand(L, tm); applyHand(R, tm); applyCam(tm);
         backMat.color.setScalar(.92 + Math.sin(tm * 2.6) * .08);
+        dust.material.uniforms.uT.value = tm; const lu = lens.uniforms; LZ.ca *= .93; LZ.rb *= .9; lu.ca.value = .0035 + LZ.ca; lu.rb.value = LZ.rb; lu.tm.value = tm; lu.op.value = Math.min(1, tm / .7);
         composer.render();
       };
       started = true;
@@ -928,6 +960,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       order.forEach((ci, k) => { if (k !== j) { const c = C(ci); go(c, { y: -4.5, x: c.q.x * 1.4, flip: c.q.flip + (Math.random() - .5) * 8, yaw: (Math.random() - .5) * 4 }, 1300, { delay: 200 + Math.abs(k - j) * 30, ease: E.in }); } });
       go(L, { y: -4 }, 900, { ease: E.in });
       await wait(600);
+      kick(.03, .16);
       // révélation : la carte vient face à nous en tournant
       pc.free = true; camera.attach(pc.m);
       const th2 = Math.tan(THREE.MathUtils.degToRad(vfov) / 2), D1 = 1.4 / (.5 * 2 * th2), D2 = 1.4 / (1.7 * 2 * th2);
@@ -936,6 +969,13 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       go(R, { x: R.q.x + 1.5, y: -2.5, z: 2, curl: .2 }, 900, { ease: E.in });
       SFX.whoosh(0, .9, .6); SFX.chime(.55, 880); SFX.chime(.68, 1318.5);
       await wait(1150);
+      const fx = await fxSoon(2500); if (finished) return;
+      if (fx) {
+        const box = document.createElement("div"); box.style.cssText = "position:absolute;inset:0"; ov.insertBefore(box, ov.querySelector(".skip")); box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+        const hide = () => { cancelAnimationFrame(raf); SFX.ambience(false); ov.querySelector("canvas").style.display = "none"; [...ov.children].forEach(c => { if (c.tagName === "CANVAS") c.style.display = "none"; }); ov.style.background = "transparent"; };
+        await fx.play("card", box, { srcs: [`img/${all[cards.indexOf(pc)]}.webp`], back: fxBack, mode: isLocked ? "burn" : "cut", start: isLocked ? 0 : 1.5, isOver: () => finished, at: isLocked ? [[1.9, hide]] : [[2.33, () => { hide(); release(); }]] });
+        if (finished) return; finished = true; cleanup(); release(); if (isLocked) setTimeout(homeChains, 200); return;
+      }
       if (isLocked) {
         // avant-première : la carte brûle, puis des chaînes emprisonnent l'écran
         const W2 = innerWidth, H2 = innerHeight, ch2 = H2 * .5, cw2 = ch2 / 1.4, bx = (W2 - cw2) / 2, by = (H2 - ch2) / 2;
@@ -1166,7 +1206,16 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   }
 
   /* Animation à l'ouverture d'un personnage */
-  function cardFx(img, locked) {
+  function cardFx(img, locked, title) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+    ["cardfx", "unifx"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+    const ov = document.createElement("div"); ov.id = "cardfx"; document.body.appendChild(ov);
+    let over = false, fx = null; const close = () => { if (over) return; over = true; if (fx) fx.stop(); ov.remove(); };
+    ov.addEventListener("click", close);
+    fxSoon(1200).then(async f => { if (over || !ov.isConnected) return; if (!f) { close(); cardFx2D(img, locked); return; } fx = f;
+      await f.play("card", ov, { srcs: [img], back: fxBack, title, mode: locked ? "lock" : "cut", isOver: () => over || !ov.isConnected }); close(); }).catch(e => { console.warn(e); close(); });
+  }
+  function cardFx2D(img, locked) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
     const old = document.getElementById("cardfx"); if (old) old.remove();
     const W = innerWidth, H = innerHeight, cw = Math.round(Math.min(260, W * .55, H * .42));
@@ -1523,9 +1572,13 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     c.wait = ms => new Promise(r => c.T.push(setTimeout(r, ms)));
     c.canvas = () => { const cv = document.createElement("canvas"), d = Math.min(devicePixelRatio || 1, 1.5); cv.width = W * d; cv.height = H * d; ov.appendChild(cv); const g = cv.getContext("2d"); g.scale(d, d); return [cv, g]; };
     c.anim = (dur, draw) => new Promise(res => { const t0 = performance.now(); const f = () => { if (c.over) return; const ms = performance.now() - t0, p = Math.min(1, ms / dur); draw(p, ms); if (p < 1) c.raf = requestAnimationFrame(f); else res(); }; f(); });
-    const close = () => { if (c.over) return; c.over = true; c.T.forEach(clearTimeout); cancelAnimationFrame(c.raf); ov.remove(); document.body.classList.remove("fx-bw"); };
+    const close = () => { if (c.over) return; c.over = true; c.T.forEach(clearTimeout); cancelAnimationFrame(c.raf); if (c.fx) c.fx.stop(); ov.remove(); document.body.classList.remove("fx-bw"); if (u === "carte" && carteGo) carteGo(); };
     ov.addEventListener("click", close);
-    UFX[u](c).then(close, e => { console.warn(e); close(); });
+    (async () => { const fx = await fxSoon(1200); if (c.over || !ov.isConnected) return;
+      if (!fx) { if (u === "carte") c.T.push(setTimeout(() => carteGo && carteGo(), 1900)); return UFX[u](c); }
+      c.fx = fx; if (u === "rixia") document.body.classList.add("fx-bw");
+      await fx.play(u === "carte" ? "warp" : u, ov, { x: o.x, y: o.y, kind: "carte", back: fxBack, srcs: u === "fybilis" || u === "persos" ? fxImgs(u) : [], isOver: () => c.over || !ov.isConnected, onMid: () => { if (carteGo) carteGo(); return carteReady; } });
+    })().then(close, e => { console.warn(e); close(); });
   }
 
   /* Chaînes qui emprisonnent l'accueil quand l'intro a pioché une avant-première */
@@ -1554,7 +1607,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     setTimeout(() => el.isConnected && el.animate([{ transform: "translate(0,0)" }, { transform: "translate(-8px,5px)" }, { transform: "translate(7px,-5px)" }, { transform: "translate(0,0)" }], { duration: 300 }), 1300);
   }
   /* Onglet Carte : la carte 3D du grand tout (module carte.js) */
-  let carteCtrl = null;
+  let carteCtrl = null, carteGo = null, carteReady = null;
   const carteFit = () => { const hd = document.querySelector("header.top"); document.documentElement.style.setProperty("--hh", (hd ? hd.offsetHeight : 64) + "px"); };
   function renderCarte() {
     setUniverse("carte");
@@ -1567,8 +1620,8 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     document.body.classList.add("carte-on"); carteFit(); addEventListener("resize", carteFit);
     const sec = app.querySelector(".carte");
     // on laisse le saut en hyperespace se jouer avant de construire la scène (sinon elle bloque l'animation)
-    const delay = (!firstRoute && lastU !== "carte" && !matchMedia("(prefers-reduced-motion: reduce)").matches) ? 1900 : 0;
-    new Promise(r => setTimeout(r, delay)).then(() => { if (!app.contains(sec)) throw 0; return import("./carte.js"); }).then(m => m.initCarte(sec, { SFX, DATA })).then(ctrl => { if (app.contains(sec)) carteCtrl = ctrl; else ctrl.dispose(); })
+    const delay = (!firstRoute && lastU !== "carte" && !matchMedia("(prefers-reduced-motion: reduce)").matches) ? 6500 : 0;
+    carteReady = new Promise(r => { carteGo = r; setTimeout(r, delay); }).then(() => { if (!app.contains(sec)) throw 0; return import("./carte.js"); }).then(m => m.initCarte(sec, { SFX, DATA, getFx })).then(ctrl => { if (app.contains(sec)) carteCtrl = ctrl; else ctrl.dispose(); })
       .catch(e => { if (e === 0) return; console.warn(e); const l = sec.querySelector(".cload"); if (l) l.textContent = "Impossible de charger la carte."; });
   }
   function leaveCarte() { if (carteCtrl) { try { carteCtrl.dispose(); } catch (e) {} carteCtrl = null; } document.body.classList.remove("carte-on", "carte-panel"); removeEventListener("resize", carteFit); }
@@ -1592,7 +1645,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     progress();
     if (!firstRoute && /^(fybilis-perso-|persos-)/.test(h)) {
       const u = h.split("-")[0], s = index[u] && index[u].find(x => x.id === h);
-      if (s && s.img) cardFx(s.img, !!s.locked);
+      if (s && s.img) cardFx(s.img, !!s.locked, s.title);
     }
     { const u0 = h.split("-")[0], s0 = index[u0] && index[u0].find(x => x.id === h); SFX.chainLoop(h === "rixia" || !!(s0 && s0.locked)); }
     const prevU = lastU; lastU = h ? h.split("-")[0] : "accueil";

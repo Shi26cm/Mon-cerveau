@@ -1267,7 +1267,13 @@ export async function initCarte(root, opts = {}) {
   // la traversée : dimensions, étoiles et réalités défilent avant d'arriver
   const warpC = document.createElement("canvas"); warpC.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:none"; root.appendChild(warpC);
   let warping = false;
-  const warp = (mid, dur = 2300) => { warping = true; const W = warpC.width = root.clientWidth || 800, H = warpC.height = root.clientHeight || 600, g = warpC.getContext("2d"), cx = W / 2, cy = H / 2, M = Math.hypot(W, H) / 2;
+  let covered = false, jump = false;
+  const warp = (mid, kind = "mid") => { warping = true;
+    const old = () => warp2D(mid); if (!opts.getFx) return old();
+    Promise.race([opts.getFx(), new Promise(r => setTimeout(() => r(null), 1500))]).then(async fx => { if (!alive) return; if (!fx) return old();
+      const box = document.createElement("div"); box.style.cssText = "position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden"; root.appendChild(box); let done = false; const go = () => { covered = false; if (!done) { done = true; mid(); } };
+      try { await fx.play("warp", box, { kind, isOver: () => !alive, at: [[.8, () => { covered = !done; }]], onMid: go }); } catch (e) { console.warn(e); } go(); box.remove(); warping = false; }); };
+  const warp2D = (mid, dur = 2300) => { warping = true; const W = warpC.width = root.clientWidth || 800, H = warpC.height = root.clientHeight || 600, g = warpC.getContext("2d"), cx = W / 2, cy = H / 2, M = Math.hypot(W, H) / 2;
     warpC.style.display = "block"; warpC.style.opacity = 1; sfx("whoosh", 0, .6, .9); sfx("whoosh", .7, 1.1, .7); sfx("chime", 1.1, 660);
     const st = Array.from({ length: 520 }, () => ({ a: R(0, 6.28), z: R(.02, 1), h: R(180, 320) })), rings = []; let t0 = performance.now(), lastRing = 0, did = false;
     const step = now => { const k = (now - t0) / dur; if (k >= 1) { warpC.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: "ease-out" }).onfinish = () => { warpC.style.display = "none"; warping = false; }; return; }
@@ -1294,9 +1300,9 @@ export async function initCarte(root, opts = {}) {
     if (instant) { camera.position.copy(V0.cam); controls.target.copy(V0.tgt); tween = null; } else { goCam(V0.cam.clone(), V0.tgt.clone(), 1500); sfx("whoosh", 0, 1, .6); }
     host.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
     renderTools(); };
-  const setView = (v, instant) => { if (!VIEWS[v] || warping) return; if (v === curView && !instant) return;
+  const setView = (v, instant) => { if (!VIEWS[v] || (warping && !jump)) return; if (v === curView && !instant) return;
     const from = curView ? VIEWS[curView].d : 0;
-    if (!instant && VIEWS[v].warp && VIEWS[v].d > from) { warp(() => { applyView(v, true); const V0 = VIEWS[v], far = V0.cam.clone().sub(V0.tgt).multiplyScalar(2.2).add(V0.tgt); camera.position.copy(far); goCam(V0.cam.clone(), V0.tgt.clone(), 1800); }); return; }
+    if (!instant && !jump && VIEWS[v].warp && VIEWS[v].d > from) { warp(() => { applyView(v, true); const V0 = VIEWS[v], far = V0.cam.clone().sub(V0.tgt).multiplyScalar(2.2).add(V0.tgt); camera.position.copy(far); goCam(V0.cam.clone(), V0.tgt.clone(), 1800); }, v); return; }
     applyView(v, instant); };
   setViewRef = setView; curViewRef = () => curView;
   /* Bouton « Explorer la voie du pionnier » : l'Astral Express emmène vers un lieu au hasard */
@@ -1350,7 +1356,7 @@ export async function initCarte(root, opts = {}) {
     const pool = Object.keys(places).filter(id => !id.startsWith("view:") && LOC[id] && !LOC[id].locked && id !== pion.last);
     const id = pool[Math.floor(Math.random() * pool.length)]; pion.last = id; sfx("chime", 0, 523); sfx("chime", .12, 784);
     pion.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.8)" }, { filter: "brightness(1)" }], { duration: 600 });
-    warp(() => { open(id); }); });
+    warp(() => { jump = true; try { open(id); } finally { jump = false; } }, "pion"); });
 
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h); labels.setSize(w, h); composer.setSize(w, h); bloom.setSize(w / 2, h / 2); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
@@ -1367,7 +1373,7 @@ export async function initCarte(root, opts = {}) {
       camera.position.lerpVectors(tween.fromP, tween.toP, e); controls.target.lerpVectors(tween.fromT, tween.toT, e); if (k >= 1) tween = null; }
     if (selId) { const p = places[selId]; beacon.position.copy(p.pos); const s = (p.beaconS || Math.max(2.5, p.dist * .32)) * (1 + .08 * Math.sin(t * 3)); bRing.scale.setScalar(s); bRing2.scale.setScalar(s * (1 + ((t * .8) % 1) * .6)); bRing2.material.opacity = 1; beacon.rotation.y = t * .5; }
     for (const id in places) { const p = places[id]; if (!p.label) continue; const d = camera.position.distanceTo(p.pos); const o = d < p.far ? 1 : Math.max(0, 1 - (d - p.far) / 60); if (p._o !== o) { p.label.style.opacity = o; p.label.style.pointerEvents = o < .2 ? "none" : ""; p._o = o; } }
-    SKY.position.copy(camera.position); controls.update(); composer.render(); labels.render(scene, camera); };
+    SKY.position.copy(camera.position); controls.update(); if (!covered) composer.render(); labels.render(scene, camera); };
   loading.remove(); raf = requestAnimationFrame(frame);
   return { dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointerup", onUp); el.removeEventListener("pointermove", onMove); document.body.classList.remove("carte-panel");
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); renderer.dispose(); } };
