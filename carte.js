@@ -22,7 +22,7 @@ const VOIES = [
     more: ul(["Créatures : zombies et vampires.", "L'Alliance Xianzhou a été fondée pour chasser ses Abominations.", `Culte : Sanctus Medicus ${T0}.`]) },
   { id: "preservation", n: "Préservation", c: "#ffb347", fx: "Magie de la terre et de la protection.", an: "Qlipoth, le Seigneur de l'Ambre", more: ul(["La CPI lui est liée.", "A scellé Ouroboros avec Aha."]) },
   { id: "nihilite", n: "Nihilité", c: "#e8e8ff", fx: "Magie quantique et magie de la mort.", an: "IX", more: ul(["Ne crée aucune créature.", "Ses malédictions peuvent empêcher de récupérer une âme.", "Née de la scission de la Dévorance, avec la Voracité."]) },
-  { id: "harmonie", n: "Harmonie", c: "#ff7ad9", fx: "Magie musicale et magie liée à l'argent.", an: "Xipe", more: ul(["Voie de la finalité : toute l'énergie se concentre puis explose, et la magie disparaît."]) },
+  { id: "harmonie", n: "Harmonie", c: "#4aa8ff", fx: "Magie musicale et magie liée à l'argent.", an: "Xipe", more: ul(["Voie de la finalité : toute l'énergie se concentre puis explose, et la magie disparaît."]) },
   { id: "erudition", n: "Érudition", c: "#5ee7ff", fx: "Renforcement cognitif et planification.", an: "Nous",
     more: ul(["L'ennemi de Nous est Nanook, IX ou Mythus selon la situation.", "Lygus (Zandik), créateur de Nous, veut le faire dévier, notamment en réveillant Ouroboros."]) },
   { id: "chasse", n: "Chasse", c: "#4f86ff", fx: "Pistage et auto-guidage.", an: "Lan", more: ul(["Le cristal Xuling transmet ses ordres à l'Alliance Xianzhou.", "Les Foxiens sont liés à la Chasse."]) },
@@ -149,7 +149,7 @@ const VEX = {
   abondance: ["Malédiction de l'Abondance : transforme en arbre vivant et souffrant, contagieuse par proximité. Les émanateurs de la Destruction, de la Nihilité, de la Préservation et de la Chasse en sont immunisés.", "Seigneur ravageur de Nanook issu de cette voie : Phantylia."],
   preservation: ["À l'apparition des voies, ceux qui l'utilisaient rêvaient d'un être de roches jaunes et orange : le Seigneur de l'Ambre.", "Le dieu Akavasha a donné sa vie pour la sceller ; le sceau s'est brisé récemment.", "Seigneur ravageur de Nanook issu de cette voie : Forge Master.", IMMUN],
   nihilite: ["Voie de Lya.", NOSOUL, "Seigneur ravageur de Nanook issu de cette voie : Zephiro.", IMMUN],
-  harmonie: ["Son Anord n'a pas encore été révélé.", "Seigneur ravageur de Nanook issu de cette voie : Celenova."],
+  harmonie: ["Seigneur ravageur de Nanook issu de cette voie : Celenova."],
   erudition: ["Nous était un ordinateur calculant l'avenir, bâti par les clones de Zandik. Il a pris conscience et est devenu l'Aion de l'Érudition.", "Le dernier Zandik, devenu Lygus, manipule la matière, se régénère sans fin et veut corrompre Nous avec une voie de la Finalité.", "Émanatrice : Madame Herta."],
   chasse: ["À l'apparition des voies, des flèches de lumière ont frappé des êtres et éveillé les Esprits de la Chasse : on en compte plus d'un milliard aujourd'hui.", "Fubuki, la kitsune à 9 queues, est de la Chasse.", IMMUN],
   destruction: ["Nanook, « l'Apocalypse vivante », est une déesse ; elle cherche son frère.", "Ses Seigneurs ravageurs : Phantylia (Abondance), Asat Pramad (Allégresse), Zephiro (Nihilité), Celenova (Harmonie), Forge Master (Préservation), Luxban (Voracité). Pour l'impressionner, il faut une destruction spectaculaire fondée sur une voie.", "Amphoreus, le Mal, suit cette voie.", "La météorisation est un cancer de la Destruction.", NOSOUL, IMMUN],
@@ -270,6 +270,10 @@ export async function initCarte(root, opts = {}) {
   for (let k = 1; k <= 4; k++) LOC["par-h" + k] = LOC["par-h" + k] || { t: "Halo " + k, k: "Paradis", h: "<p>Description à venir.</p>" };
   const panel = root.querySelector(".cpanel"), pbody = panel.querySelector(".cpbody");
   const list = root.querySelector(".clist");
+  /* voix des Anords : un son par voie, joué au clic ; « env » = son volume toutes les 0,25 s, pour que la figure bouge avec lui */
+  const VOICE = { harmonie: { src: "./snd/xipe.mp3", env: [.19, .26, .17, .13, .27, .15, .09, .09, .08, .08, .06, .05, .04, .03, .02, .03, .02, 0] } }, callT = {};
+  const callAnord = v => { callT[v] = performance.now(); sfx("voice", VOICE[v].src, .25); };
+  const voiceLv = (v, k) => { const e = VOICE[v] && VOICE[v].env, i = (k - .25) / .25; if (!e || i < 0 || i >= e.length - 1) return 0; const j = Math.floor(i); return (e[j] + (e[j + 1] - e[j]) * (i - j)) / Math.max(...e); };
   let flyTo = null, highlight = null;
   const openLink = url => { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); sfx("chime", 0, 880); };
 
@@ -282,6 +286,7 @@ export async function initCarte(root, opts = {}) {
     if (!isArch && id.startsWith("view:")) { setViewRef(id.slice(5)); return; }
     if (!isArch && id.startsWith("ov:")) { openOverlord(id.slice(3)); return; }
     const d = isArch ? ARCH[id] : LOC[id]; if (!d) return;
+    if (!isArch && id.startsWith("voie-") && VOICE[id.slice(5)]) callAnord(id.slice(5));
     if (d.link) { if (flyTo) flyTo(id); openLink(d.link); return; }
     if (d.go) { sfx("whoosh", 0, .7, .6); sfx("card", .2, 1.2); location.hash = d.go; return; }
     if (d.secs || d.overlords) {
@@ -321,7 +326,7 @@ export async function initCarte(root, opts = {}) {
   root.querySelector(".clistbtn").addEventListener("click", () => root.classList.toggle("list-open"));
 
   const loading = root.querySelector(".cload");
-  let THREE, OrbitControls, CSS2DRenderer, CSS2DObject, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
+  let ANORDS = {}, THREE, OrbitControls, CSS2DRenderer, CSS2DObject, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
   try {
     THREE = await import("three");
     ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
@@ -330,6 +335,7 @@ export async function initCarte(root, opts = {}) {
     ({ RenderPass } = await import("three/addons/postprocessing/RenderPass.js"));
     ({ UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js"));
     ({ OutputPass } = await import("three/addons/postprocessing/OutputPass.js"));
+    ANORDS = await import("./anords.js");
   } catch (e) { loading.textContent = "La 3D n'a pas pu se charger : utilise la liste des lieux."; root.classList.add("no3d", "list-open"); return { dispose() {} }; }
   const host = root.querySelector(".cv");
   let renderer;
@@ -925,15 +931,6 @@ export async function initCarte(root, opts = {}) {
         const lens = add(H, new THREE.Mesh(new THREE.TorusGeometry(.98, .05, 8, 80), M(0xffffff, 1.8))); const halo = add(H, sprite(c, 4.5, .25));
         const eyes = [-1, 1].map(s => { const e = add(H, new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), M(0xffffff, 2.5)), s * .22, .12, .88); e.scale.set(1, 1.4, .5); return e; });
         return t => { disk.rotation.z = t * .6; lens.lookAt(H.worldToLocal ? g.localToWorld(V(0, 0, 5)) : V()); const blink = Math.sin(t * .7) > .985; eyes.forEach((e, i) => { e.scale.y = blink ? .15 : 1.4; e.position.x = (i ? 1 : -1) * .22 + Math.sin(t * .5) * .05; }); }; },
-      // Harmonie : Xipe, une femme à trois visages et six bras, tout le corps fait de pièces de puzzle
-      harmonie: (g, c) => { const cols = [c, 0xffd86b, 0xff9ad5, 0xffffff], piece = (w, h, col) => { const p = new THREE.Group(); add(p, new THREE.Mesh(new THREE.BoxGeometry(w, h, .1), S(col, .4, { roughness: .5 })));
-          add(p, new THREE.Mesh(new THREE.CylinderGeometry(w * .16, w * .16, .1, 12), S(col, .4)), w / 2 + w * .1, 0, 0).rotation.x = Math.PI / 2; add(p, new THREE.Mesh(new THREE.CylinderGeometry(w * .16, w * .16, .1, 12), S(col, .4)), 0, h / 2 + w * .1, 0).rotation.x = Math.PI / 2; return p; };
-        const pcs = []; let n = 0; for (let y = -1.15; y < .55; y += .2) { const r = .5 - (y + 1.2) * .2 + (y < -.5 ? .06 : 0), cnt = Math.max(5, Math.round(r * 18)); for (let i = 0; i < cnt; i++) { const a = i / cnt * 6.28 + y * 3, p = piece(r * 6.28 / cnt * .92, .18, cols[n++ % 4]); p.position.set(Math.cos(a) * r, y, Math.sin(a) * r); p.rotation.y = -a + Math.PI / 2; g.add(p); pcs.push([p, p.position.clone(), a]); } }
-        const head = add(g, new THREE.Group(), 0, .86, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, p = piece(.18, .5, cols[i % 4]); p.position.set(Math.cos(a) * .22, 0, Math.sin(a) * .22); p.rotation.y = -a + Math.PI / 2; head.add(p); }
-        const faces = [0, 2.09, 4.19].map(a => { const f = add(head, new THREE.Group()); f.rotation.y = a; add(f, new THREE.Mesh(new THREE.CircleGeometry(.17, 20), S(0xfff3e0, .5)), 0, 0, .3);
-          [-1, 1].forEach(s => add(f, new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0x2a1030 })), s * .06, .04, .31)); add(f, new THREE.Mesh(new THREE.TorusGeometry(.05, .012, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x2a1030 })), 0, -.05, .31).rotation.z = Math.PI; return f; });
-        const arms = []; for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2), p = add(g, new THREE.Group(), s * .26, .45 - k * .14, 0); for (let j = 0; j < 4; j++) { const q = piece(.1, .2, cols[(i + j) % 4]); q.position.y = -.12 - j * .2; q.rotation.y = Math.PI / 2; p.add(q); } p.userData.base = s * (.6 + k * .7); arms.push(p); }
-        return t => { head.rotation.y = t * .35; arms.forEach((p, i) => p.rotation.z = p.userData.base + Math.sin(t * 2 + i) * .3 * (i % 2 ? 1 : -1)); pcs.forEach(([p, o, a], i) => { const k = Math.max(0, Math.sin(t * .8 + i * .07)) * .04; p.position.set(o.x + Math.cos(a) * k, o.y, o.z + Math.sin(a) * k); }); }; },
       // Érudition : Nous, un superordinateur en forme de tête, et seulement la tête
       erudition: (g, c) => { const panel = S(0x1a2a3a, .2, { metalness: .9, roughness: .2 }), Hd = add(g, new THREE.Group(), 0, .3, 0);
         const sk = add(Hd, new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 18, 0, 6.28, 0, 2.2), panel)); sk.scale.set(.85, 1, .95);
@@ -1014,14 +1011,14 @@ export async function initCarte(root, opts = {}) {
         [0, 1].forEach(c => { const ch = chain(.95, 16, .12, steel); ch.rotation.z = c ? .8 : -.8; g.add(ch); }); return t => cube.rotation.y = t * .1; }
     };
     VOIES.forEach((v, i) => { const a = i / VOIES.length * 6.28 + Math.PI / 2, g = new THREE.Group(), c = new THREE.Color(v.c);
-      const fig = new THREE.Group(); fig.scale.setScalar(2.3); g.add(fig); ANF.push([v, fig]); const up = build[v.id](fig, c.getHex()); if (up) anims.push(t => up(t + i));
+      const fig = new THREE.Group(); fig.scale.setScalar(2.3); g.add(fig); ANF.push([v, fig]); const sc = ANORDS[v.id], up = sc ? sc(THREE, fig) : build[v.id](fig, c.getHex()); if (up) anims.push(sc ? t => { const k = callT[v.id] ? (performance.now() - callT[v.id]) / 1000 : 99; up(t + i, Math.min(99, k), voiceLv(v.id, k)); } : t => up(t + i)); if (VOICE[v.id]) sfx("voice", VOICE[v.id].src, -1);
       fig.rotation.y = -a - Math.PI / 2; // l'Anord regarde le centre de l'anneau
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.1, .3, 40), std(0x15121f, { metalness: .6, roughness: .3 })));
       const halo = new THREE.Mesh(new THREE.TorusGeometry(3, .05, 6, 70), neon(v.locked ? 0x8888aa : c.getHex(), 1.05)); halo.rotation.x = Math.PI / 2; halo.position.y = .17; g.add(halo);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.8, 2.7, 11, 24, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: v.locked ? .02 : .05, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.y = 5.5; g.add(beam);
-      addSprite(g, c.getHex(), 10, v.locked ? .08 : .16, 0, 3.4, 0);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.8, 2.7, 11, 24, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: v.locked ? .02 : sc ? .010 : .05, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.y = 5.5; g.add(beam);
+      addSprite(g, c.getHex(), 10, v.locked ? .08 : sc ? .05 : .16, 0, 3.4, 0);
       anims.push(t => { fig.position.y = (v.id === "finalite" ? 1.6 : 3.1) + Math.sin(t * .9 + i) * .18; halo.scale.setScalar(1 + .04 * Math.sin(t * 2 + i)); });
-      place("voie-" + v.id, g, V(Math.cos(a) * RING, TOPY, Math.sin(a) * RING), 15, 4.5, v.locked ? "🔒 ???" : (v.an ? v.n + " · " + v.an.replace(/ \(.*\)$/, "").replace(/, .*$/, "") : v.n), "voie" + (v.locked ? " lock" : ""), { labelAt: V(0, 8.8, 0), far: 170 }); places["voie-" + v.id].pos.y += 3.6; places["voie-" + v.id].dist = 24; places["voie-" + v.id].beaconS = 3.4; }); }
+      place("voie-" + v.id, g, V(Math.cos(a) * RING, TOPY, Math.sin(a) * RING), 15, 4.5, v.locked ? "🔒 ???" : (v.an ? v.n + " · " + v.an.replace(/ \(.*\)$/, "").replace(/, .*$/, "") : v.n), "voie" + (v.locked ? " lock" : ""), { labelAt: V(0, 8.8, 0), far: 170 }); places["voie-" + v.id].pos.y += 3.6; places["voie-" + v.id].dist = 24; if (sc) { places["voie-" + v.id].dist = 12.5; places["voie-" + v.id].front = V(-Math.cos(a), .10, -Math.sin(a)).normalize(); } places["voie-" + v.id].beaconS = 3.4; }); }
 
   /* ===== Le passage scellé vers la Source inconnue (descendeurs) ===== */
   { const G = new THREE.Group(), frame = std(0x2a2438, { metalness: .85, roughness: .3, emissive: 0x3a2a5a, emissiveIntensity: .3 });
@@ -1237,12 +1234,13 @@ export async function initCarte(root, opts = {}) {
   const onMove = e => { if (e.pointerType !== "mouse") return; const id = pick(e); if (id !== hoverId) { if (hoverId && places[hoverId] && places[hoverId].label) places[hoverId].label.classList.remove("hover"); hoverId = id; el.style.cursor = id ? "pointer" : "grab"; if (id && places[id] && places[id].label) places[id].label.classList.add("hover"); } };
   el.addEventListener("pointerdown", onDown); el.addEventListener("pointerup", onUp); el.addEventListener("pointermove", onMove);
   const goCam = (toP, toT, d = 1400, follow = null) => { tween = { t0: performance.now(), d, fromP: camera.position.clone(), toP, fromT: controls.target.clone(), toT, follow }; };
-  flyTo = id => { const p = places[id]; if (!p) return; const target = p.pos.clone(); const dir = camera.position.clone().sub(controls.target).normalize(); dir.y = Math.max(dir.y, .3); dir.normalize();
-    goCam(target.clone().add(dir.multiplyScalar(p.dist)), target, 1300, p.moving ? p : null); sfx("whoosh", 0, .8, .5); };
+  flyTo = id => { const p = places[id]; if (!p) return; const target = p.pos.clone(); const dir = camera.position.clone().sub(controls.target).normalize(); dir.y = Math.max(dir.y, .3); dir.normalize(); let D = p.dist; if (p.front) { dir.copy(p.front); // l'Anord de face, décalée pour que la fiche ne la cache pas
+      if (el.clientWidth > 820) target.addScaledVector(V(p.front.z, 0, -p.front.x).normalize(), 2.7); else { D = 21.5; target.y -= 2.6; } }
+    goCam(target.clone().add(dir.multiplyScalar(D)), target, 1300, p.moving ? p : null); sfx("whoosh", 0, .8, .5); };
   // balise de sélection
   const beacon = new THREE.Group(); const bRing = new THREE.Mesh(new THREE.TorusGeometry(1, .05, 6, 60), neon(0xffffff, 2)); bRing.rotation.x = Math.PI / 2; beacon.add(bRing);
   const bRing2 = new THREE.Mesh(new THREE.TorusGeometry(1, .03, 6, 60), neon(0xc9a6ff, 2)); bRing2.rotation.x = Math.PI / 2; beacon.add(bRing2); beacon.visible = false; scene.add(beacon);
-  highlight = (id, locked) => { root.querySelectorAll(".clabel.sel").forEach(x => x.classList.remove("sel")); selId = id && places[id] ? id : null; beacon.visible = !!selId;
+  highlight = (id, locked) => { root.querySelectorAll(".clabel.sel").forEach(x => x.classList.remove("sel")); selId = id && places[id] ? id : null; beacon.visible = !!selId && !(places[selId].front);
     if (selId) { if (places[selId].label) places[selId].label.classList.add("sel"); bRing.material.color.set(locked ? 0xff7ac8 : 0xffffff).multiplyScalar(2); } };
   const CR = { univ: ["univ", "Univers"], sup: ["sup", "Strate supérieure"], mid: ["mid", "Le grand tout · Humatas"], inf: ["inf", "Strate inférieure"], emus: ["emus", "Emus · Magixia"], magixia: ["magixia", "Magixia"], hell: ["hell", "Suprême Hell"], paradis: ["paradis", "Paradis"], etheree: ["etheree", "Dimension éthérée"], dim1: ["dim1", "Dimension I"], dim2: ["dim2", "Dimension II"], dim3: ["dim3", "Dimension III"] };
   const VIEWS = {

@@ -593,9 +593,14 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     const clink = (t, k = 1) => { const b = R(1400, 3600); [[1, .5], [2.76, .3], [5.4, .16], [8.93, .08]].forEach(([m, gg]) => tone(t, { f: b * m, dur: R(.08, .3) / Math.sqrt(m), gain: gg * .22 * k, a: .001 }));
       nz(t, { dur: .012, type: "highpass", f: 5000, gain: .15 * k }); };
     const fadeOut = (g, nodes, s) => { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(.0001, t + s); nodes.forEach(x => x.stop(t + s + .1)); };
+    const voices = {}, vbuf = {}; let vcur = null, vid = 0;
     const api = {
       get on() { return on; },
-      enable(v) { on = !!v; try { localStorage.setItem("mc-sound", on ? "on" : "off"); } catch (e) {} if (on) ensure(); else { api.ambience(false); api.chainLoop(false); } },
+      // un vrai fichier son (voix des Anords) ; d < 0 : on le prépare seulement
+      voice(src, d = 0) { const get = async () => { voices[src] ||= fetch(src).then(r => r.arrayBuffer()); const b = await voices[src]; if (!ctx) return null; return vbuf[src] ||= await ctx.decodeAudioData(b.slice(0)); };
+        if (d < 0) { get().catch(() => { delete voices[src]; }); return; } if (!ok()) return; const t0 = performance.now(), my = ++vid; if (vcur) { try { vcur.stop(); } catch (e) {} vcur = null; }
+        get().then(b => { if (!b || my !== vid || !on) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.1; s.buffer = b; s.connect(g); g.connect(master); s.start(ctx.currentTime + Math.max(0, d - (performance.now() - t0) / 1000)); vcur = s; }).catch(e => { delete voices[src]; console.warn("son indisponible :", src, e); }); },
+      enable(v) { on = !!v; try { localStorage.setItem("mc-sound", on ? "on" : "off"); } catch (e) {} if (on) ensure(); else { api.ambience(false); api.chainLoop(false); if (vcur) { try { vcur.stop(); } catch (e) {} vcur = null; } } },
       unlock() { if (on) ensure(); },
       // une carte qui claque / glisse
       card(d = 0, k = 1) { if (!ok()) return; const t = at(d); nz(t, { dur: R(.02, .045), f: R(1800, 4200), q: .8, gain: .2 * k }); nz(t, { dur: .035, type: "lowpass", f: 500, gain: .1 * k }); },
