@@ -929,18 +929,6 @@ export async function initCarte(root, opts = {}) {
         for (let k = 0; k < 4; k++) add(Hd, new THREE.Mesh(new THREE.BoxGeometry(.9, .025, .02), M(c, 1.3)), 0, -.35 - k * .1, .9);
         const cables = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28, cv = new THREE.CatmullRomCurve3([V(Math.cos(a) * .3, -1.2, Math.sin(a) * .3), V(Math.cos(a) * .9, -1.5, Math.sin(a) * .9), V(Math.cos(a) * 1.4, -1.3, Math.sin(a) * 1.4)]); cables.push(add(Hd, new THREE.Mesh(new THREE.TubeGeometry(cv, 10, .04, 5), S(0x0a0a10, .1)))); }
         return t => { Hd.rotation.y = Math.sin(t * .4) * .4; leds.forEach((l, i) => l.visible = Math.sin(t * 5 + i * 7.3) > -.3); eyes.forEach(e => e.scale.y = .6 + .4 * Math.abs(Math.sin(t * 1.7))); }; },
-      // Chasse : Lan, un centaure bleu avec un arc et une flèche de lumière
-      chasse: (g, c) => { const blue = S(0x2f6aff, .35, { metalness: .4 }), dark = S(0x1a2a6a, .25), C = add(g, new THREE.Group(), 0, -.3, 0);
-        add(C, new THREE.Mesh(new THREE.CapsuleGeometry(.38, .9, 6, 12), blue), 0, -.2, 0).rotation.x = Math.PI / 2;
-        const legs = []; [[.22, .35], [-.22, .35], [.22, -.45], [-.22, -.45]].forEach(([x, z], i) => { const p = add(C, new THREE.Group(), x, -.35, z); add(p, new THREE.Mesh(new THREE.CylinderGeometry(.07, .05, .8, 6), blue), 0, -.4, 0); add(p, new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .08, 8), dark), 0, -.82, 0); legs.push([p, i]); });
-        const tail = add(C, new THREE.Mesh(new THREE.ConeGeometry(.1, .8, 8), dark), 0, -.1, -.85); tail.rotation.x = -2.3;
-        const up = add(C, new THREE.Group(), 0, .15, .5); add(up, new THREE.Mesh(new THREE.CapsuleGeometry(.2, .6, 6, 10), blue), 0, .35, 0); add(up, new THREE.Mesh(new THREE.SphereGeometry(.18, 14, 10), blue), 0, .92, 0);
-        add(up, new THREE.Mesh(new THREE.ConeGeometry(.2, .5, 10), dark), 0, 1.02, -.12).rotation.x = -2.2;
-        const la = add(up, new THREE.Group(), -.22, .55, 0); add(la, new THREE.Mesh(new THREE.CapsuleGeometry(.05, .55, 4, 6), blue), 0, 0, .3).rotation.x = Math.PI / 2;
-        const ra = add(up, new THREE.Group(), .22, .55, 0); add(ra, new THREE.Mesh(new THREE.CapsuleGeometry(.05, .4, 4, 6), blue), 0, 0, .1).rotation.x = Math.PI / 2;
-        const bow = add(up, new THREE.Mesh(new THREE.TorusGeometry(.6, .03, 6, 30, Math.PI), S(0xbfe0ff, .8, { metalness: .8 })), -.22, .55, .65); bow.rotation.set(0, Math.PI / 2, Math.PI / 2);
-        const arrow = add(up, new THREE.Group(), -.1, .55, .4); const sh = add(arrow, new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.2, 6), M(0xe0f4ff, 2.5))); sh.rotation.x = Math.PI / 2; add(arrow, new THREE.Mesh(new THREE.ConeGeometry(.07, .22, 8), M(0xffffff, 3)), 0, 0, .7).rotation.x = Math.PI / 2; add(arrow, sprite(0x9fd8ff, 1.6, .7), 0, 0, .7);
-        return t => { legs.forEach(([p, i]) => p.rotation.x = Math.sin(t * 3 + (i % 3 ? Math.PI : 0)) * .25); tail.rotation.y = Math.sin(t * 2) * .3; C.position.y = -.3 + Math.abs(Math.sin(t * 3)) * .06; arrow.scale.z = 1 + .1 * Math.sin(t * 4); }; },
       // Destruction : Nanook, un titan cuirassé, fissuré, la foudre et un croissant de lune
       destruction: (g, c) => { const arm = S(0x2a0e4a, .3, { metalness: .8, roughness: .3 }); const B = body(g, { mat: arm, headMat: S(0x1a0830, .25), spread: .45, w: 1.15 });
         [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) add(g, new THREE.Mesh(new THREE.ConeGeometry(.06, .45, 6), S(0xffd23a, .8)), s * (.22 + k * .09), .55 + k * .02, 0).rotation.z = -s * (.5 + k * .3); });
