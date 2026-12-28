@@ -653,7 +653,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   const getFx = () => fxP || (fxP = import("./fx.js").then(async m => { const fx = m.createFX({ SFX }); fxBack = await fx.loadImg("data:image/svg+xml," + encodeURIComponent(cardBackSVG())); return fx; }).catch(e => { console.warn("cinématiques 3D indisponibles :", e); return null; }));
   const fxSoon = ms => Promise.race([getFx(), new Promise(r => setTimeout(() => r(null), ms))]);
   /* on compile les effets pendant que l'écran d'entrée attend */
-  const warmFx = () => getFx().then(async fx => { if (!fx) return; for (const n of ["card", "warp", "fybilis", "persos", "dcu", "mods", "rixia"]) { await new Promise(r => setTimeout(r, 60)); try { fx.warm(n); } catch (e) { console.warn(e); } } });
+  const warmFx = () => getFx().then(async fx => { if (!fx) return; for (const n of ["card", "warp", "fybilis", "persos", "dcu", "mods", "rixia"]) { await new Promise(r => setTimeout(r, 60)); try { fx.warm(n); } catch (e) { console.warn(e); } } ["fybilis", "persos"].forEach(u => fxImgs(u).forEach(x => { new Image().src = x; })); });
   const fxImgs = u => { const L = (u === "fybilis" ? index.fybilis || [] : Object.values(index).flat().filter(s => !s.id.startsWith("mods") && !s.id.startsWith("dcu"))).filter(s => s.img && !s.locked).map(s => s.img); return [...new Set(L)].sort(() => Math.random() - .5).slice(0, 24); };
 
   /* Écran d'entrée : il faut un geste pour avoir le droit de jouer du son */
@@ -1206,14 +1206,13 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   }
 
   /* Animation à l'ouverture d'un personnage */
-  function cardFx(img, locked, title) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+  function cardFx(img, locked, title, cover) {
     ["cardfx", "unifx"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
     const ov = document.createElement("div"); ov.id = "cardfx"; document.body.appendChild(ov);
-    let over = false, fx = null; const close = () => { if (over) return; over = true; if (fx) fx.stop(); ov.remove(); };
+    let over = false, fx = null; const close = () => { if (over) return; over = true; if (fx) fx.stop(); cover(); ov.remove(); };
     ov.addEventListener("click", close);
     fxSoon(1200).then(async f => { if (over || !ov.isConnected) return; if (!f) { close(); cardFx2D(img, locked); return; } fx = f;
-      await f.play("card", ov, { srcs: [img], back: fxBack, title, mode: locked ? "lock" : "cut", isOver: () => over || !ov.isConnected }); close(); }).catch(e => { console.warn(e); close(); });
+      await f.play("card", ov, { srcs: [img], back: fxBack, title, mode: locked ? "lock" : "cut", at: [[.34, cover]], isOver: () => over || !ov.isConnected }); close(); }).catch(e => { console.warn(e); close(); });
   }
   function cardFx2D(img, locked) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
@@ -1562,8 +1561,9 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     }
   };
   function T2(c, ms, f) { c.T.push(setTimeout(() => { if (!c.over) f(); }, ms)); }
-  function uniFx(u) {
-    if (!UFX[u] || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+  // instant où l'animation cache tout l'écran : c'est là que la nouvelle page remplace l'ancienne
+  const COVER = { fybilis: 2, dcu: .36, persos: .36, mods: 1.35, rixia: .32, carte: .9 };
+  function uniFx(u, cover) {
     ["unifx", "cardfx"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
     const W = innerWidth, H = innerHeight;
     const o = lastPt && performance.now() - lastPt.t < 2500 ? { x: lastPt.x, y: lastPt.y } : { x: W / 2, y: H / 2 };
@@ -1572,12 +1572,12 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     c.wait = ms => new Promise(r => c.T.push(setTimeout(r, ms)));
     c.canvas = () => { const cv = document.createElement("canvas"), d = Math.min(devicePixelRatio || 1, 1.5); cv.width = W * d; cv.height = H * d; ov.appendChild(cv); const g = cv.getContext("2d"); g.scale(d, d); return [cv, g]; };
     c.anim = (dur, draw) => new Promise(res => { const t0 = performance.now(); const f = () => { if (c.over) return; const ms = performance.now() - t0, p = Math.min(1, ms / dur); draw(p, ms); if (p < 1) c.raf = requestAnimationFrame(f); else res(); }; f(); });
-    const close = () => { if (c.over) return; c.over = true; c.T.forEach(clearTimeout); cancelAnimationFrame(c.raf); if (c.fx) c.fx.stop(); ov.remove(); document.body.classList.remove("fx-bw"); if (u === "carte" && carteGo) carteGo(); };
+    const close = () => { if (c.over) return; c.over = true; c.T.forEach(clearTimeout); cancelAnimationFrame(c.raf); if (c.fx) c.fx.stop(); cover(); ov.remove(); document.body.classList.remove("fx-bw"); if (u === "carte" && carteGo) carteGo(); };
     ov.addEventListener("click", close);
     (async () => { const fx = await fxSoon(1200); if (c.over || !ov.isConnected) return;
-      if (!fx) { if (u === "carte") c.T.push(setTimeout(() => carteGo && carteGo(), 1900)); return UFX[u](c); }
+      if (!fx) { cover(); if (u === "carte") c.T.push(setTimeout(() => carteGo && carteGo(), 1900)); return UFX[u](c); }
       c.fx = fx; if (u === "rixia") document.body.classList.add("fx-bw");
-      await fx.play(u === "carte" ? "warp" : u, ov, { x: o.x, y: o.y, kind: "carte", back: fxBack, srcs: u === "fybilis" || u === "persos" ? fxImgs(u) : [], isOver: () => c.over || !ov.isConnected, onMid: () => { if (carteGo) carteGo(); return carteReady; } });
+      await fx.play(u === "carte" ? "warp" : u, ov, { x: o.x, y: o.y, kind: "carte", back: fxBack, srcs: u === "fybilis" || u === "persos" ? fxImgs(u) : [], isOver: () => c.over || !ov.isConnected, at: [[COVER[u], cover]], onMid: () => { if (carteGo) carteGo(); return carteReady; } });
     })().then(close, e => { console.warn(e); close(); });
   }
 
@@ -1643,18 +1643,24 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     }
     if (!(query.trim().length >= 2 && h.includes("-"))) window.scrollTo(0, 0);
     progress();
-    if (!firstRoute && /^(fybilis-perso-|persos-)/.test(h)) {
-      const u = h.split("-")[0], s = index[u] && index[u].find(x => x.id === h);
-      if (s && s.img) cardFx(s.img, !!s.locked, s.title);
-    }
     { const u0 = h.split("-")[0], s0 = index[u0] && index[u0].find(x => x.id === h); SFX.chainLoop(h === "rixia" || !!(s0 && s0.locked)); }
-    const prevU = lastU; lastU = h ? h.split("-")[0] : "accueil";
-    if (!firstRoute && (DATA[h] || h === "carte") && prevU !== h) uniFx(h);
+    lastU = h ? h.split("-")[0] : "accueil";
     { const u1 = h ? h.split("-")[0] : "home", arr = index[u1] || [], i1 = arr.findIndex(x => x.id === h); if (i1 >= 0) sky.page(u1, h, i1); else if (h && h !== u1 && h !== "accueil") sky.page(u1, h, -1); }
     reveals();
     firstRoute = false;
   }
-  let firstRoute = true, lastU = "";
+  let firstRoute = true, lastU = "", navId = 0;
+  /* Navigation : l'animation part d'abord sur l'ancienne page, la nouvelle s'affiche une fois l'écran couvert */
+  function go() {
+    const h = decodeURIComponent(location.hash.slice(1)), id = ++navId; let shown = false;
+    const cover = () => { if (shown || id !== navId) return; shown = true; route(); };
+    ["unifx", "cardfx"].forEach(x => { const e = document.getElementById(x); if (e) e.click(); });
+    if (firstRoute || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return cover();
+    const u = h.split("-")[0], s = /^(fybilis-perso-|persos-)/.test(h) && index[u] && index[u].find(x => x.id === h);
+    if (s && s.img) return cardFx(s.img, !!s.locked, s.title, cover);
+    if ((DATA[h] || h === "carte") && lastU !== h && UFX[h]) return uniFx(h, cover);
+    cover();
+  }
 
   /* Téléchargements : passent par la capacité « downloads » du site (le navigateur demande confirmation) */
   async function getDownloads() {
@@ -2088,7 +2094,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     app.querySelectorAll(".cards a.pcard, .content figure, .content table, .works a, .chaps a, .notice, .ogroup").forEach((el, i) => { el.classList.add("rv"); el.style.transitionDelay = (i % 6) * 60 + "ms"; revealIO.observe(el); }); }
   app.addEventListener("click", e => { const b = e.target.closest(".pay"); if (b) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); } const s = e.target.closest(".surprise"); if (s) surprise(); });
 
-  addEventListener("hashchange", route);
+  addEventListener("hashchange", go);
   route(); hh();
 })();
 </script>
