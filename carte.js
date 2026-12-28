@@ -272,7 +272,7 @@ export async function initCarte(root, opts = {}) {
   const list = root.querySelector(".clist");
   /* voix des Anords : un son par voie, joué au clic ; « env » = son volume toutes les 0,25 s, pour que la figure bouge avec lui */
   const VOICE = { harmonie: { src: "./snd/xipe.mp3", env: [.19, .26, .17, .13, .27, .15, .09, .09, .08, .08, .06, .05, .04, .03, .02, .03, .02, 0] } }, callT = {};
-  const callAnord = v => { callT[v] = performance.now(); sfx("voice", VOICE[v].src, .25); };
+  const callAnord = v => { callT[v] = performance.now(); if (VOICE[v]) sfx("voice", VOICE[v].src, .25); else sfx("chime", .1, 523.3); };
   const voiceLv = (v, k) => { const e = VOICE[v] && VOICE[v].env, i = (k - .25) / .25; if (!e || i < 0 || i >= e.length - 1) return 0; const j = Math.floor(i); return (e[j] + (e[j + 1] - e[j]) * (i - j)) / Math.max(...e); };
   let flyTo = null, highlight = null;
   const openLink = url => { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); sfx("chime", 0, 880); };
@@ -285,8 +285,8 @@ export async function initCarte(root, opts = {}) {
   const open = (id, isArch) => {
     if (!isArch && id.startsWith("view:")) { setViewRef(id.slice(5)); return; }
     if (!isArch && id.startsWith("ov:")) { openOverlord(id.slice(3)); return; }
-    const d = isArch ? ARCH[id] : LOC[id]; if (!d) return;
-    if (!isArch && id.startsWith("voie-") && VOICE[id.slice(5)]) callAnord(id.slice(5));
+    const d = isArch ? ARCH[id] : LOC[id]; if (!d) return; root.classList.toggle("anord", !isArch && id.startsWith("voie-") && !!ANORDS[id.slice(5)]);
+    if (!isArch && id.startsWith("voie-") && ANORDS[id.slice(5)]) callAnord(id.slice(5));
     if (d.link) { if (flyTo) flyTo(id); openLink(d.link); return; }
     if (d.go) { sfx("whoosh", 0, .7, .6); sfx("card", .2, 1.2); location.hash = d.go; return; }
     if (d.secs || d.overlords) {
@@ -905,18 +905,6 @@ export async function initCarte(root, opts = {}) {
         const orb = add(g, new THREE.Mesh(new THREE.SphereGeometry(.26, 20, 14), glass(0xffffff, .7, .9)), 0, -.05, .42);
         const fl = []; for (let i = 0; i < 24; i++) { const f = add(g, new THREE.Mesh(new THREE.OctahedronGeometry(.04), M(0xffffff, 1.8)), R(-1.4, 1.4), R(-1.2, 1.4), R(-1.4, 1.4)); fl.push(f); }
         return t => { orb.position.y = -.05 + Math.sin(t) * .05; orb.rotation.y = t; fl.forEach((f, i) => { f.position.y -= .004; if (f.position.y < -1.3) f.position.y = 1.4; f.rotation.y = t + i; }); }; },
-      // Abondance : une femme à 9 bras, 21 yeux et 13 bouches
-      abondance: (g, c) => { const skin = S(0x2f8a5a, .3), robe = S(c, .4, { roughness: .5 }), gold = S(0xffe7a0, .5, { metalness: .8 });
-        const B = body(g, { mat: robe, w: 1.25, headMat: skin, armMat: skin, spread: .1 }); B.l.visible = B.r.visible = false;
-        add(g, new THREE.Mesh(new THREE.ConeGeometry(.3, 1, 16, 1, true), S(0x1a4a30, .2, { side: THREE.DoubleSide })), 0, .55, -.05);
-        add(g, new THREE.Mesh(new THREE.TorusGeometry(.3, .03, 6, 30), gold), 0, 1.12, 0).rotation.x = Math.PI / 2;
-        const arms = []; for (let i = 0; i < 9; i++) { const a = -1.9 + i / 8 * 3.8, p = add(g, new THREE.Group(), 0, .45, -.08); p.rotation.z = a; add(p, new THREE.Mesh(new THREE.CapsuleGeometry(.05, .8, 4, 8), skin), 0, -.5, 0); add(p, new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), M(0xffe7a0, 1.4)), 0, -.98, 0); arms.push([p, a]); }
-        const eye = (x, y, z, r, par = g) => { const e = add(par, new THREE.Group(), x, y, z); add(e, new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), M(0xffffff, 1.2))); add(e, new THREE.Mesh(new THREE.SphereGeometry(r * .5, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a0a00 })), 0, 0, r * .7); e.lookAt(e.position.clone().add(V(x, y - .5, z).normalize())); return e; };
-        const eyes = []; for (let i = 0; i < 21; i++) { if (i < 9) { const a = -1 + i / 8 * 2, rr = i % 2 ? .2 : .25; eyes.push(eye(Math.sin(a) * rr, .86 + (i % 3 - 1) * .09, Math.cos(a) * rr, .045)); }
-          else { const y = R(-1, .4), a = R(-1.1, 1.1), r = .5 - (y + 1.2) * .14; eyes.push(eye(Math.sin(a) * r, y, Math.cos(a) * r, .05)); } }
-        const mouths = []; for (let i = 0; i < 13; i++) { const y = i < 3 ? .76 + (i - 1) * 0 : R(-1.05, .35), a = i < 3 ? (i - 1) * .7 : R(-1.2, 1.2), r = i < 3 ? .25 : .52 - (y + 1.2) * .14;
-          const m = add(g, new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 6), new THREE.MeshBasicMaterial({ color: 0x5a0a1a })), Math.sin(a) * r, i < 3 ? .74 : y, Math.cos(a) * r); m.scale.set(1.4, .5, .4); m.lookAt(m.position.clone().multiplyScalar(2)); mouths.push(m); }
-        return t => { arms.forEach(([p, a], i) => p.rotation.z = a + Math.sin(t * 1.5 + i * .7) * .12); eyes.forEach((e, i) => e.scale.y = Math.sin(t * .9 + i * 2.3) > .97 ? .1 : 1); mouths.forEach((m, i) => m.scale.y = .3 + .4 * Math.abs(Math.sin(t * 2 + i))); }; },
       // Préservation : Qlipoth, le Seigneur de l'Ambre, un colosse de roches jaunes et orange et son mur
       preservation: (g, c) => { const amber = S(c, .45, { metalness: .1, roughness: .4 }), rock = S(0xb8742a, .25, { roughness: .9 });
         const parts = [[0, -.6, 0, .75, rock], [0, .15, 0, .62, amber], [-.68, .35, 0, .36, rock], [.68, .35, 0, .36, rock], [-.78, -.25, 0, .3, amber], [.78, -.25, 0, .3, amber], [0, .86, 0, .3, amber], [-.3, -1.25, 0, .32, rock], [.3, -1.25, 0, .32, rock]];

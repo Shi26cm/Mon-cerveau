@@ -292,6 +292,7 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 @media (prefers-reduced-motion: reduce) { .home.drop * { animation: none !important; } }
 
 /* Ouverture d'un personnage : la carte jaillit, file vers l'écran puis est coupée (enchaînée si avant-première) */
+@media (max-width: 820px) { .carte.anord .cpanel { max-height: 42%; } }
 /* Cinématiques 3D (fx.js) : sous-titres */
 .fxcap { position: absolute; left: 0; right: 0; bottom: 9%; margin: 0; padding: 0 24px; z-index: 6; text-align: center; pointer-events: none; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: clamp(17px, 2.3vw, 27px); color: #fff; text-shadow: 0 0 18px rgba(0,0,0,.95), 0 2px 5px rgba(0,0,0,.9); visibility: hidden; }
 .fxcap span { display: inline-block; opacity: 0; }
