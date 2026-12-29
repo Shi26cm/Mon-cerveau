@@ -39,6 +39,11 @@ body[data-u="rixia"] {
   --accent: #ff7ac8; --accent-2: #ffc2e6;
   --display: "Marcellus SC", "Cinzel", Georgia, serif; --body: "Spectral", Georgia, serif;
 }
+/* Test de personnalité : nuit de velours, or pâle */
+body[data-u="test"] { --bg: #0a0b16; --surface: #15172a; --line: #2d3052; --ink: #f0eefb; --muted: #a3a2c4; --accent: #f0c96a; --accent-2: #a58cff; }
+.testcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: center; padding: 22px 28px; border-radius: 14px; border: 1px solid #4a4468; background: linear-gradient(100deg, #2a2450 0%, #12122a 62%, #3a2f1a 100%); color: #f0eefb; text-decoration: none; }
+.testcard:hover { border-color: #f0c96a; } .testcard h2 { font-family: var(--display); font-weight: 400; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.15; margin: 0; } .testcard p { margin: 0; opacity: .85; grid-column: 1; } .testcard .go { grid-area: 1 / 2 / 3 / 3; font-family: var(--ui); font-weight: 600; font-size: 17px; letter-spacing: .05em; color: #12122a; background: #f0c96a; padding: 10px 22px; border-radius: 999px; }
+@media (max-width: 620px) { .testcard { grid-template-columns: 1fr; padding: 20px; } .testcard .go { grid-area: auto; justify-self: start; margin-top: 8px; } }
 /* Fybilis Requiem : nuit glacée, bleu clair, éclats d'argent */
 body[data-u="fybilis"] {
   --bg: #07111d; --surface: #0e1c2d; --line: #1f3651; --ink: #e8f4ff; --muted: #8eabc8;
@@ -506,6 +511,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     <a href="#persos" data-u="persos"><span class="long">Personnages</span><span class="short">Persos</span></a>
     <a href="#mods" data-u="mods">Mods</a>
     <a href="#carte" data-u="carte"><span class="long">🗺️ Carte</span><span class="short">🗺️</span></a>
+    <a href="#test" data-u="test">🎭 Test</a>
     <a href="#rixia" data-u="rixia"><span class="long">🔒 Rixia in Magixia</span><span class="short">🔒 Rixia</span></a>
   </nav>
 </header>
@@ -539,7 +545,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   function setUniverse(u) {
     document.body.dataset.u = u;
     document.querySelectorAll(".switch a").forEach(a => a.setAttribute("aria-current", String(a.dataset.u === u)));
-    tocBtn.hidden = (u === "home" || u === "carte" || !!(DATA[u] && DATA[u].locked));
+    tocBtn.hidden = (u === "home" || u === "carte" || u === "test" || !!(DATA[u] && DATA[u].locked));
     sky.mode(u);
   }
 
@@ -559,6 +565,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       <h1>Mon cerveau<small>(un gros bordel)</small></h1>
       <p>Choisis un univers. Chacun a ses couleurs, son sommaire et sa recherche.</p>
       <div class="surprise-row"><button type="button" class="surprise"><span class="dz">🎲</span> Surprends-moi</button></div>
+      <a class="testcard" href="#test"><h2>Quel personnage de Fybilis Requiem es-tu ?</h2><p>12 questions, 16 personnages possibles. Tu risques de tomber sur un antagoniste.</p><span class="go">Faire le test</span></a>
       <div class="worlds">${card("fybilis", "4")}${card("dcu", "13")}${card("persos", "14")}${card("mods", "3")}<a class="world carte" href="#carte"><span class="big" aria-hidden="true">✦</span><span class="k">Codex · Carte 3D</span><h2>Carte du grand tout</h2><p>Strates, lieux, voies et archives du Codex de Fybilis Requiem, à explorer en 3D.</p><span class="go">Explorer la carte →</span></a>${card("rixia", "R")}</div>
       <p class="foot">Univers et récits imaginés par Ronova.</p></section>`;
     if (introPending) { introPending = false; const h = app.querySelector(".home"); h.style.visibility = "hidden"; playIntro().then(() => { h.style.visibility = ""; h.classList.add("drop"); setTimeout(() => h.classList.remove("drop"), 2300); }); }
@@ -1299,6 +1306,14 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   }
   function leaveCarte() { if (carteCtrl) { try { carteCtrl.dispose(); } catch (e) {} carteCtrl = null; } document.body.classList.remove("carte-on", "carte-panel"); removeEventListener("resize", carteFit); }
 
+  /* Onglet Test : quel personnage es-tu ? (module test.js) */
+  function renderTest() {
+    setUniverse("test"); document.title = "Quel personnage es-tu ? — Mon cerveau";
+    app.innerHTML = `<section class="quiz"><p>Chargement du test…</p></section>`; const sec = app.querySelector(".quiz");
+    import("./test.js").then(m => { if (app.contains(sec)) m.initTest(sec, { SFX, backSVG: cardBackSVG }); })
+      .catch(e => { console.warn(e); if (app.contains(sec)) sec.innerHTML = "<p>Impossible de charger le test. Recharge la page.</p>"; });
+  }
+
   function route() {
     document.body.classList.remove("toc-open");
     { const hc = document.getElementById("homechains"), h1 = decodeURIComponent(location.hash.slice(1));
@@ -1308,6 +1323,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     leaveCarte();
     if (!h || h === "accueil") renderHome();
     else if (h === "carte") renderCarte();
+    else if (h === "test") renderTest();
     else if (DATA[h]) renderOverview(h);
     else if (groupsById[h]) renderGroup(groupsById[h].u, groupsById[h].g);
     else {
@@ -1434,7 +1450,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, dpr = 1, raf = 0, draw = null, curId = "", tPrev = 0, forced = null, A1 = [159, 211, 255], A2 = [229, 50, 62], first = true;
     try { forced = localStorage.getItem("mc-bg") || null; } catch (e) {}
-    const PAL = { home: ["#9fd3ff", "#e5323e"], fybilis: ["#7cc8ff", "#dff2ff"], dcu: ["#e5323e", "#ff8a6a"], persos: ["#d9b45e", "#b98cf0"], mods: ["#74d66a", "#c8f59a"], rixia: ["#ff7ac8", "#ffc2e6"] };
+    const PAL = { home: ["#9fd3ff", "#e5323e"], fybilis: ["#7cc8ff", "#dff2ff"], dcu: ["#e5323e", "#ff8a6a"], persos: ["#d9b45e", "#b98cf0"], mods: ["#74d66a", "#c8f59a"], rixia: ["#ff7ac8", "#ffc2e6"], test: ["#f0c96a", "#a58cff"] };
     const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
     const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -1683,7 +1699,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       ["racines", "🌳", "Arbres qui poussent"], ["corbeaux", "🐦‍⬛", "Corbeaux"], ["chaines", "⛓️", "Chaînes"], ["trounoir", "⚫", "Trou noir"], ["cometes", "💫", "Comètes"], ["glitch", "📺", "Glitch"],
       ["encre", "🖋️", "Taches d'encre"], ["prismes", "🔺", "Prisme"], ["vortexrose", "🌹", "Rosace"], ["sakura", "🌸", "Cerisier"], ["flocons", "❄️", "Flocons géants"], ["sablier", "⏳", "Sablier"],
       ["rayons", "🔆", "Rayons divins"], ["fractale", "🌲", "Arbre fractal"], ["etoilesfilantesneon", "🌠", "Néons filants"], ["pierres", "💠", "Pierres flottantes"], ["lianes", "🌿", "Lianes"], ["damier", "🏁", "Damier"], ["pulsar", "🌟", "Pulsar"]);
-    const ORDER = LIST.map(l => l[0]), SIG = { home: "etoiles", fybilis: "neige", dcu: "braises", persos: "constellations", mods: "pixels", rixia: "petales" }, UOFF = { fybilis: 0, dcu: 5, persos: 9, mods: 13, rixia: 3, home: 7 };
+    const ORDER = LIST.map(l => l[0]), SIG = { home: "etoiles", fybilis: "neige", dcu: "braises", persos: "constellations", mods: "pixels", rixia: "petales", test: "constellations" }, UOFF = { fybilis: 0, dcu: 5, persos: 9, mods: 13, rixia: 3, home: 7 };
     let want = { u: "home", key: "home", idx: -1 };
     function size() { dpr = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px"; }
     function build(name, seed, u, hue) { const pal = PAL[u] || PAL.home; A1 = shift(hexRgb(pal[0]), hue); A2 = shift(hexRgb(pal[1]), hue); draw = P[name](mul(hash(seed))); }
