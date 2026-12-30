@@ -866,8 +866,9 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     const d = DATA[u];
     const s = index[u].find(x => x.id === id);
     if (!s) return renderOverview(u);
-    // précédent / suivant : dans la même œuvre
-    const list = s.gref.sections, i = list.indexOf(s);
+    // précédent / suivant : dans la même œuvre ; une page « after » (épisode spécial) se glisse juste après le chapitre indiqué
+    const host = s.after ? index[u].find(x => x.id === s.after) : s;
+    const list = (host || s).gref.sections.flatMap(x => [x, ...index[u].filter(y => y.after === x.id)]), i = list.indexOf(s);
     const prev = list[i - 1], next = list[i + 1];
     setUniverse(u);
     document.title = s.title + " · " + d.name;
@@ -877,7 +878,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       <div class="content">${s.html}</div>
       <nav class="pager" aria-label="Pages voisines">
         ${prev ? `<a class="prev" href="#${prev.id}"><small>← Précédent</small><span>${esc(prev.title)}</span></a>` : ""}
-        ${next ? `<a class="next" href="#${next.id}"><small>Suivant →</small><span>${esc(next.title)}</span></a>` : ""}
+        ${next ? `<a class="next" href="#${next.id}"><small>${next.after && !s.after ? "Suivant : épisode spécial →" : "Suivant →"}</small><span>${esc(next.after && !s.after && next.part ? next.part + " · " + next.title : next.title)}</span></a>` : ""}
       </nav></div></article></div>`;
     app.querySelectorAll(".content table").forEach(t => { const w = document.createElement("div"); w.className = "tw"; t.parentNode.insertBefore(w, t); w.appendChild(t); });
     wireSide(u, id);
