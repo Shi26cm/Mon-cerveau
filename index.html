@@ -33,7 +33,7 @@ body[data-u="mods"] {
   --accent: #74d66a; --accent-2: #c8f59a;
   --display: "Pixelify Sans", "Barlow Condensed", system-ui, sans-serif; --body: "Spectral", Georgia, serif;
 }
-/* Rixia in Magixia : rose bonbon, verrouillé */
+/* Rixia in Magixia : rose bonbon */
 body[data-u="rixia"] {
   --bg: #170a14; --surface: #24101f; --line: #4a2140; --ink: #fdeaf6; --muted: #c69ab8;
   --accent: #ff7ac8; --accent-2: #ffc2e6;
@@ -92,8 +92,6 @@ main { position: relative; z-index: 1; }
 .world.persos { --w-bg: radial-gradient(110% 90% at 85% 0%, #3d2160 0%, #0d0914 62%); --w-ink: #f1eaf8; --w-line: #33244a; --w-acc: #d9b45e; --w-font: "Cinzel", serif; }
 .world.mods { --w-bg: radial-gradient(110% 90% at 85% 0%, #1f5b25 0%, #0a120b 62%); --w-ink: #eaf5e6; --w-line: #26402a; --w-acc: #8be07f; --w-font: "Pixelify Sans", sans-serif; }
 .world.rixia { --w-bg: radial-gradient(110% 90% at 85% 0%, #6a1f55 0%, #170a14 62%); --w-ink: #fdeaf6; --w-line: #4a2140; --w-acc: #ff8fd0; --w-font: "Marcellus SC", serif; }
-.world.rixia h2::before { content: "🔒 "; font-size: .7em; }
-.world.rixia .big { filter: blur(3px); }
 .switch a[data-u="rixia"] { color: #ff8fd0; }
 .switch a[data-u="rixia"][aria-current="true"] { background: #ff7ac8; color: #170a14; }
 .world .k { font-family: var(--ui); font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--w-acc); }
@@ -333,7 +331,6 @@ img[src$="mod_dinasty.png"] { image-rendering: auto !important; }
 #unifx svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 #unifx .ring { position: absolute; border-radius: 50%; border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 30px 8px rgba(190,235,255,.9), inset 0 0 30px 6px rgba(190,235,255,.8); pointer-events: none; }
 body > *:not(#unifx):not(#intro):not(#cardfx) { transition: filter .8s; }
-body.fx-bw > *:not(#unifx):not(#intro):not(#cardfx) { filter: grayscale(1); }
 
 /* Chaînes sur l'accueil (avant-première piochée pendant l'intro) */
 #homechains { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
@@ -512,7 +509,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     <a href="#mods" data-u="mods">Mods</a>
     <a href="#carte" data-u="carte"><span class="long">🗺️ Carte</span><span class="short">🗺️</span></a>
     <a href="#test" data-u="test">🎭 Test</a>
-    <a href="#rixia" data-u="rixia"><span class="long">🔒 Rixia in Magixia</span><span class="short">🔒 Rixia</span></a>
+    <a href="#rixia" data-u="rixia"><span class="long">Rixia in Magixia</span><span class="short">Rixia</span></a>
   </nav>
 </header>
 <main id="app"></main>
@@ -556,7 +553,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       const d = DATA[u];
       return `<a class="world ${u}" href="#${u}">
         <span class="big" aria-hidden="true">${big}</span>
-        <span class="k">${d.locked ? "Avant-première · Premium" : esc(d.kicker) + " · " + index[u].length + " pages"}</span>
+        <span class="k">${d.locked ? "Avant-première · Premium" : esc(d.kicker) + " · " + index[u].length + (index[u].length > 1 ? " pages" : " page")}</span>
         <h2>${esc(d.name)}</h2>
         <p>${esc(d.tagline)}</p>
         <span class="go">Ouvrir l'univers →</span></a>`;
@@ -1192,58 +1189,19 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
       await c.wait(500);
     },
-    // Rixia : des lumières se posent et effacent des zones magiques, en noir et blanc, cadenas et chaînes au centre
+    // Rixia : un papillon rose se pose sur un tissu, qui se défait en lumière (version simple, sans 3D)
     async rixia(c) {
-      const { W, H } = c;
-      document.body.classList.add("fx-bw");
-      const [cv, g] = c.canvas();
-      const vc = document.createElement("canvas"); vc.width = W; vc.height = H; const v = vc.getContext("2d");
-      const gr = v.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2); gr.addColorStop(0, "#2c2c2c"); gr.addColorStop(1, "#0b0b0b"); v.fillStyle = gr; v.fillRect(0, 0, W, H);
-      v.strokeStyle = "rgba(255,255,255,.07)"; for (let k = 0; k < 14; k++) { const x = Math.random() * W, y = Math.random() * H, r = rnd(40, 140); v.lineWidth = 1.2;
-        v.beginPath(); v.arc(x, y, r, 0, 7); v.stroke(); v.beginPath(); v.arc(x, y, r * .8, 0, 7); v.stroke();
-        for (let s = 0; s < 6; s++) { const a = s / 6 * Math.PI * 2; v.beginPath(); v.moveTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); v.lineTo(x + Math.cos(a + 2.094) * r * .8, y + Math.sin(a + 2.094) * r * .8); v.stroke(); } }
-      for (let i = 0; i < W * H / 300; i++) { v.fillStyle = `rgba(255,255,255,${Math.random() * .08})`; v.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
-      // zones : une grille de points d'arrivée
-      const cx = Math.max(2, Math.round(W / 320)), cy = Math.max(2, Math.round(H / 320)), zr = Math.hypot(W / cx, H / cy) * .78, zones = [];
-      for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) zones.push({ tx: (i + .5) * W / cx + rnd(-.15, .15) * W / cx, ty: (j + .5) * H / cy + rnd(-.15, .15) * H / cy, sx: Math.random() * W, sy: Math.random() * H,
-        bx: Math.random() * W, by: Math.random() * H, land: rnd(900, 1700), r: 0 });
-      zones.sort((a, b) => a.land - b.land);
-      SFX.chainLoop(true); SFX.chains(0, 1.2, .8);
-      zones.forEach((z, i) => SFX.chime(z.land / 1000, [523.3, 587.3, 659.3, 784, 880, 1046.5][i % 6]));
-      // cadenas et chaînes (noir et blanc) au centre pendant toute l'animation
-      const L = Math.min(W, H) * .32; let s = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="bwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#a8a8a8"/><stop offset="1" stop-color="#4a4a4a"/></linearGradient></defs><g style="filter:drop-shadow(0 0 8px rgba(255,255,255,.6))">`;
-      [[-1, -1], [1, -1]].forEach(([dx, dy]) => { const x1 = W / 2 + dx * L, y1 = H / 2 + dy * L, x2 = W / 2 - dx * L, y2 = H / 2 - dy * L, a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, m = Math.round(2 * L * 1.414 / 28);
-        for (let i = 0; i <= m; i++) { const f = i / m; s += `<g transform="translate(${(x1 + (x2 - x1) * f).toFixed(1)} ${(y1 + (y2 - y1) * f).toFixed(1)}) rotate(${a.toFixed(1)})">` + (i % 2 ? `<rect x="-18" y="-3" width="36" height="6" rx="3" fill="url(#bwg)"/>` : `<ellipse rx="18" ry="9.5" fill="none" stroke="url(#bwg)" stroke-width="5"/>`) + `</g>`; } });
-      s += `<g transform="translate(${W / 2} ${H / 2})"><path d="M-20 -12 V-28 A20 20 0 0 1 20 -28 V-12" fill="none" stroke="url(#bwg)" stroke-width="8"/><rect x="-32" y="-14" width="64" height="50" rx="9" fill="url(#bwg)" stroke="#222" stroke-width="2"/><circle cy="6" r="6" fill="#111"/><rect x="-2.5" y="8" width="5" height="14" rx="2" fill="#111"/></g></g></svg>`;
-      c.ov.insertAdjacentHTML("beforeend", s);
-      const lock = c.ov.querySelector("svg");
-      lock.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1)" }], { duration: 400, easing: "cubic-bezier(.3,1.5,.5,1)", fill: "both" });
-      lock.style.transformOrigin = "50% 50%";
-      const bez = (a, b, cc, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * cc, GROW = 950;
-      await c.anim(3000, (pr, ms) => {
-        g.clearRect(0, 0, W, H); g.drawImage(vc, 0, 0);
-        g.globalCompositeOperation = "destination-out";
-        zones.forEach(z => { const e = ms - z.land; if (e <= 0) return; const k = Math.min(1, e / GROW); z.r = zr * (1 - Math.pow(1 - k, 3)) + (ms > 2500 ? (ms - 2500) * 3 : 0);
-          const rg = g.createRadialGradient(z.tx, z.ty, z.r * .7, z.tx, z.ty, z.r + 1); rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.beginPath(); g.arc(z.tx, z.ty, z.r + 1, 0, 7); g.fill(); });
-        g.globalCompositeOperation = "lighter";
-        zones.forEach((z, zi) => { const e = ms - z.land;
-          if (e < 0) { const t = Math.min(1, ms / z.land), x = bez(z.sx, z.bx, z.tx, t), y = bez(z.sy, z.by, z.ty, t), a = Math.min(1, ms / 300), rr = 14 + Math.sin(ms / 90 + zi) * 3;
-            const og = g.createRadialGradient(x, y, 0, x, y, rr * 3); og.addColorStop(0, `rgba(255,255,255,${a})`); og.addColorStop(.25, `rgba(230,230,230,${a * .6})`); og.addColorStop(1, "rgba(255,255,255,0)");
-            g.fillStyle = og; g.beginPath(); g.arc(x, y, rr * 3, 0, 7); g.fill(); return; }
-          if (e < GROW + 300) { const al = 1 - e / (GROW + 300), r = z.r; g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = 2;
-            g.beginPath(); g.arc(z.tx, z.ty, r, 0, 7); g.stroke(); g.beginPath(); g.arc(z.tx, z.ty, r * .85, 0, 7); g.stroke();
-            for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + ms / 600; g.beginPath(); g.moveTo(z.tx + Math.cos(a) * r * .85, z.ty + Math.sin(a) * r * .85); g.lineTo(z.tx + Math.cos(a) * r, z.ty + Math.sin(a) * r); g.stroke(); }
-            const fl = Math.max(0, 1 - e / 250), fg = g.createRadialGradient(z.tx, z.ty, 0, z.tx, z.ty, 80); fg.addColorStop(0, `rgba(255,255,255,${fl})`); fg.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = fg; g.beginPath(); g.arc(z.tx, z.ty, 80, 0, 7); g.fill(); } });
-        g.globalCompositeOperation = "source-over";
-      });
-      lock.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(1.15)" }], { duration: 450, fill: "forwards" });
-      document.body.classList.remove("fx-bw");
-      await c.wait(450);
+      const { W, H } = c, [cv, g] = c.canvas(), cx = W / 2, cy = H * .47, far = Math.hypot(W, H) * .6, S = Math.min(W * .3, 170);
+      const wing = (k, f) => { g.save(); g.scale(k * f, 1); const q = g.createRadialGradient(0, 0, 4, 0, 0, S * 1.15); q.addColorStop(0, "#ffe3f3"); q.addColorStop(.45, "#ff62bb"); q.addColorStop(1, "#5a1470"); g.fillStyle = q; g.strokeStyle = "#33083f"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(S * .3, -S * .7, S * .9, -S, S, -S * .75); g.bezierCurveTo(S, -S * .3, S * .8, 0, 0, 0); g.bezierCurveTo(S * .8, 0, S * .85, S * .4, S * .5, S * .75); g.bezierCurveTo(S * .3, S * .6, S * .05, S * .3, 0, 0); g.fill(); g.stroke(); g.restore(); };
+      SFX.whoosh(0, .9, .7, false); [523.3, 784, 987.8, 1318.5, 1568].forEach((f, i) => SFX.chime(2 + i * .17, f));
+      await c.anim(3900, (p, ms) => { g.clearRect(0, 0, W, H); const l = g.createLinearGradient(0, 0, W, 0); for (let i = 0; i <= 12; i++) l.addColorStop(i / 12, i % 2 ? "#a8347c" : "#3d0a33"); g.fillStyle = l; g.fillRect(0, 0, W, H * Math.min(1, ms / 250));
+        const r = ms < 2000 ? 0 : Math.pow((ms - 2000) / 1700, 1.7) * far; if (r) { g.globalCompositeOperation = "destination-out"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.globalCompositeOperation = "source-over"; g.strokeStyle = "rgba(255,150,215,.9)"; g.shadowColor = "#ff62bb"; g.shadowBlur = 30; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.shadowBlur = 0; }
+        const u = Math.min(1, ms / 1500), e = 1 - Math.pow(1 - u, 3), k = Math.max(0, ms - 2700) / 1000; g.save(); g.translate(cx + (1 - e) * W * .7, cy - Math.sin(e * 6) * 60 * (1 - e) - (1 - e) * H * .4 - k * k * H * .7); g.rotate(.18 - (1 - e) * .8); const f = u < 1 || k ? .55 + .45 * Math.sin(ms / 45) : .8 + .15 * Math.sin(ms / 260); wing(1, f); wing(-1, f); g.fillStyle = "#4a1040"; g.beginPath(); g.ellipse(0, 0, 5, S * .3, 0, 0, 7); g.fill(); g.restore(); });
     }
   };
   function T2(c, ms, f) { c.T.push(setTimeout(() => { if (!c.over) f(); }, ms)); }
   // instant où l'animation cache tout l'écran : c'est là que la nouvelle page remplace l'ancienne
-  const COVER = { fybilis: 2, dcu: .36, persos: .36, mods: 1.35, rixia: .32, carte: .9 };
+  const COVER = { fybilis: 2, dcu: .36, persos: .36, mods: 1.35, rixia: 1.12, carte: .9 };
   function uniFx(u, cover) {
     ["unifx", "cardfx"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
     const W = innerWidth, H = innerHeight;
@@ -1253,11 +1211,11 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     c.wait = ms => new Promise(r => c.T.push(setTimeout(r, ms)));
     c.canvas = () => { const cv = document.createElement("canvas"), d = Math.min(devicePixelRatio || 1, 1.5); cv.width = W * d; cv.height = H * d; ov.appendChild(cv); const g = cv.getContext("2d"); g.scale(d, d); return [cv, g]; };
     c.anim = (dur, draw) => new Promise(res => { const t0 = performance.now(); const f = () => { if (c.over) return; const ms = performance.now() - t0, p = Math.min(1, ms / dur); draw(p, ms); if (p < 1) c.raf = requestAnimationFrame(f); else res(); }; f(); });
-    const close = () => { if (c.over) return; c.over = true; c.T.forEach(clearTimeout); cancelAnimationFrame(c.raf); if (c.fx) c.fx.stop(); cover(); ov.remove(); document.body.classList.remove("fx-bw"); if (u === "carte" && carteGo) carteGo(); };
+    const close = () => { if (c.over) return; c.over = true; c.T.forEach(clearTimeout); cancelAnimationFrame(c.raf); if (c.fx) c.fx.stop(); cover(); ov.remove(); if (u === "carte" && carteGo) carteGo(); };
     ov.addEventListener("click", close);
     (async () => { const fx = await fxSoon(1200); if (c.over || !ov.isConnected) return;
       if (!fx) { cover(); if (u === "carte") c.T.push(setTimeout(() => carteGo && carteGo(), 1900)); return UFX[u](c); }
-      c.fx = fx; if (u === "rixia") document.body.classList.add("fx-bw");
+      c.fx = fx;
       await fx.play(u === "carte" ? "warp" : u, ov, { x: o.x, y: o.y, kind: "carte", back: fxBack, srcs: u === "fybilis" || u === "persos" ? fxImgs(u) : [], isOver: () => c.over || !ov.isConnected, at: [[COVER[u], cover]], onMid: () => { if (carteGo) carteGo(); return carteReady; } });
     })().then(close, e => { console.warn(e); close(); });
   }
@@ -1333,7 +1291,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     }
     if (!(query.trim().length >= 2 && h.includes("-"))) window.scrollTo(0, 0);
     progress();
-    { const u0 = h.split("-")[0], s0 = index[u0] && index[u0].find(x => x.id === h); SFX.chainLoop(h === "rixia" || !!(s0 && s0.locked)); }
+    { const u0 = h.split("-")[0], s0 = index[u0] && index[u0].find(x => x.id === h); SFX.chainLoop(!!((DATA[h] && DATA[h].locked) || (s0 && s0.locked))); }
     lastU = h ? h.split("-")[0] : "accueil";
     { const u1 = h ? h.split("-")[0] : "home", arr = index[u1] || [], i1 = arr.findIndex(x => x.id === h); if (i1 >= 0) sky.page(u1, h, i1); else if (h && h !== u1 && h !== "accueil") sky.page(u1, h, -1); }
     reveals();
@@ -1700,7 +1658,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       ["racines", "🌳", "Arbres qui poussent"], ["corbeaux", "🐦‍⬛", "Corbeaux"], ["chaines", "⛓️", "Chaînes"], ["trounoir", "⚫", "Trou noir"], ["cometes", "💫", "Comètes"], ["glitch", "📺", "Glitch"],
       ["encre", "🖋️", "Taches d'encre"], ["prismes", "🔺", "Prisme"], ["vortexrose", "🌹", "Rosace"], ["sakura", "🌸", "Cerisier"], ["flocons", "❄️", "Flocons géants"], ["sablier", "⏳", "Sablier"],
       ["rayons", "🔆", "Rayons divins"], ["fractale", "🌲", "Arbre fractal"], ["etoilesfilantesneon", "🌠", "Néons filants"], ["pierres", "💠", "Pierres flottantes"], ["lianes", "🌿", "Lianes"], ["damier", "🏁", "Damier"], ["pulsar", "🌟", "Pulsar"]);
-    const ORDER = LIST.map(l => l[0]), SIG = { home: "etoiles", fybilis: "neige", dcu: "braises", persos: "constellations", mods: "pixels", rixia: "petales", test: "constellations" }, UOFF = { fybilis: 0, dcu: 5, persos: 9, mods: 13, rixia: 3, home: 7 };
+    const ORDER = LIST.map(l => l[0]), SIG = { home: "etoiles", fybilis: "neige", dcu: "braises", persos: "constellations", mods: "pixels", rixia: "petales", test: "constellations", "rixia-c1": "papillons" }, UOFF = { fybilis: 0, dcu: 5, persos: 9, mods: 13, rixia: 3, home: 7 };
     let want = { u: "home", key: "home", idx: -1 };
     function size() { dpr = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px"; }
     function build(name, seed, u, hue) { const pal = PAL[u] || PAL.home; A1 = shift(hexRgb(pal[0]), hue); A2 = shift(hexRgb(pal[1]), hue); draw = P[name](mul(hash(seed))); }
@@ -1711,8 +1669,8 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       // chaque page a son propre fond : on les répartit dans un ordre mélangé, sans jamais en répéter deux à la suite
       let pos = -1; try { if (!apply.pages || !apply.pages.length) apply.pages = Object.values(index).flat().map(x => x.id); pos = apply.pages.indexOf(want.key); } catch (e) {}
       const MIX = apply.mix || (apply.mix = [...ORDER].sort((a, b) => hash(a + "~") - hash(b + "~")));
-      const name = forced || (want.idx < 0 || pos < 0 ? SIG[want.key] || MIX[hash(want.key) % MIX.length] : MIX[pos % MIX.length]);
-      const hue = forced || want.idx < 0 || pos < 0 ? 0 : (Math.floor(pos / MIX.length) * 47 % 90) - 45 + ((hash(want.key) % 16) - 8), id = name + "|" + want.u + "|" + hue + "|" + (forced ? "" : want.key);
+      const name = forced || SIG[want.key] || (want.idx < 0 || pos < 0 ? SIG[want.key] || MIX[hash(want.key) % MIX.length] : MIX[pos % MIX.length]);
+      const hue = forced || SIG[want.key] || want.idx < 0 || pos < 0 ? 0 : (Math.floor(pos / MIX.length) * 47 % 90) - 45 + ((hash(want.key) % 16) - 8), id = name + "|" + want.u + "|" + hue + "|" + (forced ? "" : want.key);
       if (id === curId) return; curId = id;
       const go = () => { build(name, want.key, want.u, hue); c.style.opacity = 1; if (still) loop(performance.now()); };
       if (first) { first = false; size(); go(); if (!still) raf = requestAnimationFrame(loop); return; }
@@ -1730,7 +1688,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   /* Bouton « Surprends-moi » : roulette des catégories */
   function surprise() {
     if (document.getElementById("roulette")) return;
-    const COL = { fybilis: ["Fybilis Requiem", "#7cc8ff"], dcu: ["DCU", "#ff4a55"], persos: ["Personnages", "#d9b45e"], mods: ["Mods Minecraft", "#74d66a"], carte: ["Carte", "#c9a6ff"] };
+    const COL = { fybilis: ["Fybilis Requiem", "#7cc8ff"], dcu: ["DCU", "#ff4a55"], persos: ["Personnages", "#d9b45e"], mods: ["Mods Minecraft", "#74d66a"], carte: ["Carte", "#c9a6ff"], rixia: ["Rixia in Magixia", "#ff7ac8"] };
     const cur = decodeURIComponent(location.hash.slice(1));
     const pool = Object.values(index).flat().filter(s => s && s.id && !s.locked && s.id !== cur && COL[s.id.split("-")[0]]).map(s => ({ id: s.id, t: s.title, u: s.id.split("-")[0] }));
     if (cur !== "carte") pool.push({ id: "carte", t: "Carte du grand tout", u: "carte" });
