@@ -562,7 +562,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       <h1>Mon cerveau<small>(un gros bordel)</small></h1>
       <p>Choisis un univers. Chacun a ses couleurs, son sommaire et sa recherche.</p>
       <div class="surprise-row"><button type="button" class="surprise"><span class="dz">🎲</span> Surprends-moi</button></div>
-      <a class="testcard" href="#test"><h2>Quel personnage de Fybilis Requiem es-tu ?</h2><p>12 questions, 16 personnages possibles. Tu risques de tomber sur un antagoniste.</p><span class="go">Faire le test</span></a>
+      <a class="testcard" href="#test"><h2>Quel personnage de Fybilis Requiem es-tu ?</h2><p>35 questions, 35 personnages possibles. Tu risques de tomber sur un antagoniste.</p><span class="go">Faire le test</span></a>
       <div class="worlds">${card("fybilis", "4")}${card("dcu", "13")}${card("persos", "14")}${card("mods", "3")}<a class="world carte" href="#carte"><span class="big" aria-hidden="true">✦</span><span class="k">Codex · Carte 3D</span><h2>Carte du grand tout</h2><p>Strates, lieux, voies et archives du Codex de Fybilis Requiem, à explorer en 3D.</p><span class="go">Explorer la carte →</span></a>${card("rixia", "R")}</div>
       <p class="foot">Univers et récits imaginés par Ronova.</p></section>`;
     if (introPending) { introPending = false; const h = app.querySelector(".home"); h.style.visibility = "hidden"; playIntro().then(() => { h.style.visibility = ""; h.classList.add("drop"); setTimeout(() => h.classList.remove("drop"), 2300); }); }
