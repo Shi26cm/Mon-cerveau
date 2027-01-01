@@ -873,7 +873,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       <div class="content">${s.html}</div>
       <nav class="pager" aria-label="Pages voisines">
         ${prev ? `<a class="prev" href="#${prev.id}"><small>← Précédent</small><span>${esc(prev.title)}</span></a>` : ""}
-        ${next ? `<a class="next" href="#${next.id}"><small>${next.after && !s.after ? "Suivant : épisode spécial →" : "Suivant →"}</small><span>${esc(next.after && !s.after && next.part ? next.part + " · " + next.title : next.title)}</span></a>` : ""}
+        ${next ? `<a class="next" href="#${next.id}"><small>${next.after && !s.after ? "Suivant : épisode spécial →" : "Suivant →"}</small><span>${esc(next.after && !s.after ? next.gref.name + " · " + next.title : next.title)}</span></a>` : ""}
       </nav></div></article></div>`;
     app.querySelectorAll(".content table").forEach(t => { const w = document.createElement("div"); w.className = "tw"; t.parentNode.insertBefore(w, t); w.appendChild(t); });
     wireSide(u, id);
