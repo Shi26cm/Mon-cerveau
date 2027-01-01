@@ -190,6 +190,7 @@ mark { background: color-mix(in srgb, var(--accent) 40%, transparent); color: in
 .cards a:hover { border-color: var(--accent); }
 .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .works a { display: grid; gap: 6px; align-content: start; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 12%, var(--surface)) 0%, var(--surface) 60%); }
+.works .wsoon { display: grid; gap: 6px; align-content: start; padding: 16px 18px; border-radius: 12px; border: 1px dashed var(--line); color: var(--muted); } .group .ghsoon { border-style: dashed; color: var(--muted); } .group .ghsoon:hover { border-color: var(--line); }
 .works a:hover { border-color: var(--accent); }
 .works b { font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.15; }
 .works small { font-family: var(--ui); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
@@ -726,6 +727,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
 
   function groupNav(g, current) {
     if (!g.id) return `<div class="group"><h3>${esc(g.name)}</h3>${listHTML(g, current)}</div>`;
+    if (!g.sections.length) return `<div class="group tome"><div class="gh ghsoon"><span>${esc(g.label || g.name)}</span><small>${esc(g.sub)} · à venir</small></div></div>`;
     const inside = g.id === current || g.sections.some(s => s.id === current);
     const head = `<a class="gh" href="#${g.id}" ${g.id === current ? 'aria-current="true"' : ""}><span>${esc(g.label || g.name)}</span><small>${esc(g.sub)} · ${g.sections.length} ${esc(unit(g))}</small></a>`;
     return `<div class="group tome">${head}${inside ? listHTML(g, current) : ""}</div>`;
@@ -794,6 +796,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     if (d.cats) {
       body += d.cats.map(c => `<section class="ogroup"><h2>${esc(c.name)}</h2><div class="works">` + c.works.map(id => {
         const g = groupsById[id].g;
+        if (!g.sections.length) return `<div class="wsoon"><small>${esc(g.sub)} · à venir</small><b>${esc(g.name)}</b>${g.blurb ? `<span>${esc(g.blurb)}</span>` : ""}</div>`;   // œuvre annoncée, encore vide
         return `<a href="#${g.id}"><small>${esc(g.sub)} · ${g.sections.length} ${esc(unit(g))}</small><b>${esc(g.name)}${g.titre ? `<em class="ttl">${esc(g.titre)}</em>` : ""}</b><span>${g.accroche ? `<i>${esc(g.accroche)}</i><br>` : ""}${esc(g.blurb || "")}</span></a>`;
       }).join("") + `</div></section>`).join("");
       body += d.groups.filter(g => !g.id).map(g => `<section class="ogroup"><h2>${esc(g.name)}</h2>${cardsHTML(g)}</section>`).join("");
