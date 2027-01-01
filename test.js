@@ -344,7 +344,7 @@ export function initTest(root, { SFX, backSVG }) {
       <div class="qnav"><button type="button" data-back>← ${i ? "Question précédente" : "Retour"}</button><span>${i + 1} sur ${QS.length}</span></div></div>`;
     root.querySelector("[data-back]").onclick = () => { if (busy) return; if (!i) return start(); ans.pop(); keep(); ask(); };
     root.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { if (busy) return; busy = true; b.classList.add("pick"); SFX.card(0, 1);
-      setTimeout(() => { if (!root.isConnected) return; ans.push(+b.dataset.a); keep(); if (ans.length < QS.length) return ask(); try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} result(); }, calm ? 0 : 240); });
+      setTimeout(() => { if (!root.isConnected) return; ans.push(+b.dataset.a); keep(); if (ans.length < QS.length) return ask(); try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} dispatchEvent(new Event("mc-test")); result(); }, calm ? 0 : 240); });
     slide(); top();
   }
   function result() {

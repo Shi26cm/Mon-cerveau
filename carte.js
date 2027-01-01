@@ -292,7 +292,7 @@ export async function initCarte(root, opts = {}) {
     sfx("hush"); stopShow();
     if (!isArch && id.startsWith("view:")) { setViewRef(id.slice(5)); return; }
     if (!isArch && id.startsWith("ov:")) { openOverlord(id.slice(3)); return; }
-    const d = isArch ? ARCH[id] : LOC[id]; if (!d) return; root.classList.toggle("anord", !isArch && id.startsWith("voie-") && !!ANORDS[id.slice(5)]);
+    const d = isArch ? ARCH[id] : LOC[id]; if (!d) return; if (!isArch && id.startsWith("voie-") && !d.locked) dispatchEvent(new CustomEvent("mc-anord", { detail: id.slice(5) })); root.classList.toggle("anord", !isArch && id.startsWith("voie-") && !!ANORDS[id.slice(5)]);
     if (!isArch && id.startsWith("voie-") && ANORDS[id.slice(5)]) { if (startShow(id.slice(5))) callT[id.slice(5)] = performance.now(); else callAnord(id.slice(5)); }
     if (d.link) { if (flyTo) flyTo(id); openLink(d.link); return; }
     if (d.go) { sfx("whoosh", 0, .7, .6); sfx("card", .2, 1.2); location.hash = d.go; return; }

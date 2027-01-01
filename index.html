@@ -507,8 +507,8 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
 <main id="app"></main>
 <script>
 (async function () {
-  const app = document.getElementById("app");
-  let DATA;
+  const app = document.getElementById("app"), troP = import("./trophees.js").catch(e => { console.warn("trophées indisponibles :", e); return null; });
+  let DATA, TRO = null;
   try { DATA = await (await fetch("data.json")).json(); }
   catch (e) { app.innerHTML = '<section class="home"><h1>Chargement impossible</h1><p>Recharge la page.</p></section>'; return; }
   const tocBtn = document.getElementById("tocBtn");
@@ -534,7 +534,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   function setUniverse(u) {
     document.body.dataset.u = u;
     document.querySelectorAll(".switch a").forEach(a => a.setAttribute("aria-current", String(a.dataset.u === u)));
-    tocBtn.hidden = (u === "home" || u === "carte" || u === "test" || !!(DATA[u] && DATA[u].locked));
+    tocBtn.hidden = (u === "home" || u === "trophees" || u === "carte" || u === "test" || !!(DATA[u] && DATA[u].locked));
     sky.mode(u);
   }
 
@@ -554,6 +554,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       <h1>Mon cerveau<small>(un gros bordel)</small></h1>
       <p>Choisis un univers. Chacun a ses couleurs, son sommaire et sa recherche.</p>
       <div class="surprise-row"><button type="button" class="surprise"><span class="dz">🎲</span> Surprends-moi</button></div>
+      ${TRO ? TRO.resume() : ""}
       <a class="testcard" href="#test"><h2>Quel personnage de Fybilis Requiem es-tu ?</h2><p>35 questions, 35 personnages possibles. Tu risques de tomber sur un antagoniste.</p><span class="go">Faire le test</span></a>
       <div class="worlds">${card("fybilis", "4")}${card("dcu", "13")}${card("persos", "14")}${card("mods", "3")}<a class="world carte" href="#carte"><span class="big" aria-hidden="true">✦</span><span class="k">Codex · Carte 3D</span><h2>Carte du grand tout</h2><p>Strates, lieux, voies et archives du Codex de Fybilis Requiem, à explorer en 3D.</p><span class="go">Explorer la carte →</span></a>${card("rixia", "R")}</div>
       <p class="foot">Univers et récits imaginés par Ronova.</p></section>`;
@@ -648,6 +649,8 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
         for (let i = 0; i < 45; i++) tone(t + Math.pow(Math.random(), 2) * .7, { f: R(2200, 7500), dur: R(.05, .25), gain: R(.03, .08) });
         for (let i = 0; i < 8; i++) api.chime(d + .2 + i * R(.08, .16), R(1200, 2400)); },
       dig(d, dur) { if (!ok()) return; const t = at(d); for (let i = 0; i < dur / .21; i++) nz(t + i * .21, { dur: .05, type: "lowpass", f: R(700, 1100), gain: .22 }); },
+      meow() { if (!ok()) return; const t = at(.02), o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(430, t); o.frequency.linearRampToValueAtTime(760, t + .16); o.frequency.linearRampToValueAtTime(640, t + .34); o.frequency.linearRampToValueAtTime(390, t + .62);
+        f.type = "bandpass"; f.Q.value = 3; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2100, t + .2); f.frequency.linearRampToValueAtTime(800, t + .6); env(g, t, .06, .3, .58); o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + .7); },
       pop(d = 0) { if (!ok()) return; const t = at(d); nz(t, { dur: .06, f: R(400, 900), q: 1, gain: .3 }); tone(t, { f: R(250, 380), f2: 120, dur: .08, gain: .12, type: "square" }); }
     };
     return api;
@@ -1265,7 +1268,10 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       .catch(e => { console.warn(e); if (app.contains(sec)) sec.innerHTML = "<p>Impossible de charger le test. Recharge la page.</p>"; });
   }
 
+  function renderTro() { setUniverse("trophees"); document.title = "Trophées — Mon cerveau"; TRO.page(); }
+
   function route() {
+    if (TRO) TRO.avant();
     document.body.classList.remove("toc-open");
     { const hc = document.getElementById("homechains"), h1 = decodeURIComponent(location.hash.slice(1));
       if (hc && h1 && h1 !== "accueil") { hc.id = ""; hc.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(1.08)" }], { duration: 400, fill: "forwards" }).onfinish = () => hc.remove(); } }
@@ -1275,6 +1281,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     if (!h || h === "accueil") renderHome();
     else if (h === "carte") renderCarte();
     else if (h === "test") renderTest();
+    else if (h === "trophees" && TRO) renderTro();
     else if (DATA[h]) renderOverview(h);
     else if (groupsById[h]) renderGroup(groupsById[h].u, groupsById[h].g);
     else {
@@ -1287,6 +1294,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     lastU = h ? h.split("-")[0] : "accueil";
     { const u1 = h ? h.split("-")[0] : "home", arr = index[u1] || [], i1 = arr.findIndex(x => x.id === h); if (i1 >= 0) sky.page(u1, h, i1); else if (h && h !== u1 && h !== "accueil") sky.page(u1, h, -1); }
     reveals();
+    if (TRO) TRO.route(h, h ? h.split("-")[0] : "accueil");
     firstRoute = false;
   }
   let firstRoute = true, lastU = "", navId = 0;
@@ -1656,6 +1664,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   /* Bouton « Surprends-moi » : roulette des catégories */
   function surprise() {
     if (document.getElementById("roulette")) return;
+    if (TRO) TRO.de();
     const COL = { fybilis: ["Fybilis Requiem", "#7cc8ff"], dcu: ["DCU", "#ff4a55"], persos: ["Personnages", "#d9b45e"], mods: ["Mods Minecraft", "#74d66a"], carte: ["Carte", "#c9a6ff"], rixia: ["Rixia in Magixia", "#ff7ac8"] };
     const cur = decodeURIComponent(location.hash.slice(1));
     const pool = Object.values(index).flat().filter(s => s && s.id && !s.locked && s.id !== cur && COL[s.id.split("-")[0]]).map(s => ({ id: s.id, t: s.title, u: s.id.split("-")[0] }));
@@ -1688,7 +1697,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
       p.innerHTML = `<p class="bgt">Fond d'écran</p><div class="bgg">` + [["", "🔁", "Automatique", "un fond par page"]].concat(sky.list.map(l => [...l, ""]))
         .map(([k, e, l, s]) => `<button type="button" data-bg="${k}" aria-pressed="${(sky.forced || "") === k}"><span>${e}</span>${l}${s ? `<small>${s}</small>` : ""}</button>`).join("") + `</div>`;
       document.body.appendChild(p);
-      p.addEventListener("click", e => { const b = e.target.closest("button[data-bg]"); if (!b) return; sky.set(b.dataset.bg); p.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); SFX.card(0, 1); });
+      p.addEventListener("click", e => { const b = e.target.closest("button[data-bg]"); if (!b) return; sky.set(b.dataset.bg); if (TRO) TRO.fond(b.dataset.bg); p.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); SFX.card(0, 1); });
       p.animate([{ opacity: 0, transform: "translateY(12px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" }); });
     document.addEventListener("pointerdown", e => { const p = document.getElementById("bgpanel"); if (p && !p.contains(e.target) && !e.target.closest("#bgbtn")) p.remove(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") { const p = document.getElementById("bgpanel"); if (p) p.remove(); } });
@@ -1711,6 +1720,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
   app.addEventListener("click", e => { const b = e.target.closest(".pay"); if (b) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); } const s = e.target.closest(".surprise"); if (s) surprise(); });
 
   addEventListener("hashchange", go);
+  { const m = await troP; if (m) try { TRO = m.initTrophees({ SFX, DATA, index, esc, app }); } catch (e) { console.warn("trophées :", e); } }
   route(); hh();
 })();
 </script>
