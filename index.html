@@ -478,6 +478,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
 .cl-pad { font-size: 52px; display: inline-block; animation: padwob 2.4s ease-in-out infinite; }
 @keyframes padwob { 50% { transform: rotate(-8deg) scale(1.06); } }
 .cload { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--ui); letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.7); padding: 20px; text-align: center; }
+.cload { align-content: center; gap: 16px; } .cretry { font: inherit; font-weight: 600; letter-spacing: .05em; min-height: 46px; padding: 10px 20px; border-radius: 999px; border: 0; background: #c9a6ff; color: #120a20; cursor: pointer; }
 .clistbtn { display: none; }
 .carte.no3d .clist { display: block; }
 @media (max-width: 760px) {
@@ -1256,7 +1257,7 @@ button.cfband { display: block; width: 100%; text-align: left; cursor: pointer; 
     // on laisse le saut en hyperespace se jouer avant de construire la scène (sinon elle bloque l'animation)
     const delay = (!firstRoute && lastU !== "carte" && !matchMedia("(prefers-reduced-motion: reduce)").matches) ? 6500 : 0;
     carteReady = new Promise(r => { carteGo = r; setTimeout(r, delay); }).then(() => { if (!app.contains(sec)) throw 0; return import("./carte.js"); }).then(m => m.initCarte(sec, { SFX, DATA, getFx })).then(ctrl => { if (app.contains(sec)) carteCtrl = ctrl; else ctrl.dispose(); })
-      .catch(e => { if (e === 0) return; console.warn(e); const l = sec.querySelector(".cload"); if (l) l.textContent = "Impossible de charger la carte."; });
+      .catch(e => { if (e === 0) return; console.warn(e); const l = sec.querySelector(".cload"); if (l) { l.innerHTML = `Impossible de charger la carte.<button type="button" class="cretry">Recharger la carte</button>`; l.querySelector("button").onclick = () => location.reload(); } });
   }
   function leaveCarte() { if (carteCtrl) { try { carteCtrl.dispose(); } catch (e) {} carteCtrl = null; } document.body.classList.remove("carte-on", "carte-panel"); removeEventListener("resize", carteFit); }
 

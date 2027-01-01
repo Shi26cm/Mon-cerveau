@@ -28,6 +28,7 @@ const CSS = `
 .tlist li.ok .ti { filter: none; opacity: 1; border-color: #f0c96a; background: rgba(240,201,106,.16); }
 .tlist li.ok b { color: var(--ink); } .tlist li.ok .tp { color: #f0c96a; }
 .tro .treset { margin-top: 36px; font: inherit; font-family: var(--ui); font-size: 15px; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+.finchap { font-family: var(--ui); font-size: 16px; color: var(--muted); margin: 40px 0 0; font-variant-numeric: tabular-nums; } .finchap.ok { color: #f0c96a; font-weight: 600; } .finchap + .pager { margin-top: 16px; }
 #trotoast { position: fixed; left: 50%; top: calc(var(--hh, 61px) + 12px); transform: translateX(-50%); z-index: 90; width: max-content; max-width: min(92vw, 420px); pointer-events: none; }
 #trotoast a { pointer-events: auto; display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 0 14px; align-items: center; padding: 12px 20px 12px 12px; border-radius: 16px; border: 1px solid #f0c96a; background: #1b1730; color: #fff; text-decoration: none; box-shadow: 0 16px 40px -14px #000; }
 #trotoast .ti { grid-row: 1 / 3; width: 50px; height: 50px; display: grid; place-items: center; font-size: 27px; border-radius: 50%; background: rgba(240,201,106,.2); }
@@ -108,17 +109,21 @@ export function initTrophees({ SFX, DATA, index, esc, app }) {
   /* ---- lecture : position, temps passé, chapitre terminé ---- */
   let cur = null, here = 0, goTo = null;
   const content = () => app.querySelector(".content"), head = () => document.querySelector("header.top").offsetHeight + 18;
-  const need = s => Math.max(8, Math.min(150, s.text.length / 260));   // secondes minimum : on ne termine pas un chapitre en le faisant défiler d'un coup
+  const need = s => Math.max(4, Math.min(15, s.text.length / 2000));   // quelques secondes minimum sur la page (15 au plus) avant qu'un chapitre compte
   function spot() { const c = content(); if (!c) return null; const y = head(), k = c.children; let a = 0, b = k.length - 1;
     while (a < b) { const m = (a + b) >> 1; k[m].getBoundingClientRect().bottom > y ? b = m : a = m + 1; }
     const r = k[a] && k[a].getBoundingClientRect(), C = c.getBoundingClientRect();
     return { i: a, o: r ? Math.max(0, Math.min(1, (y - r.top) / (r.height || 1))) : 0, p: Math.max(0, Math.min(1, (innerHeight - C.top) / (C.height || 1))), bas: C.bottom <= innerHeight + 30 }; }
   function save() { if (!cur || !content()) return; const q = spot(); if (!q) return;
     if (here >= 6 || scrollY > 500) { last = { id: cur.id, i: q.i, o: +q.o.toFixed(3), p: +q.p.toFixed(3), fini: q.bas }; write(KL, last); } return q; }
+  /* petit mot en bas du chapitre : on sait tout de suite s'il compte */
+  const mot = () => { const n = app.querySelector(".pager"), k = isChap(cur) ? "fin" : isCours(cur) ? "cours" : null; if (!n || !k) return; let e = app.querySelector(".finchap"); if (!e) { e = document.createElement("p"); e.className = "finchap"; e.setAttribute("role", "status"); n.before(e); }
+    const ok = S[k].includes(cur.id), t = ok ? (k === "fin" ? "✓ Chapitre terminé" : "✓ Cours terminé") + (k === "fin" ? ` · ${S.fin.length} au total` : ` · ${S.cours.length} sur 7`) : `Encore ${Math.max(1, Math.ceil(need(cur) - (S.temps[cur.id] || 0)))} s avant qu'il compte comme lu`;
+    if (e.textContent !== t) e.textContent = t; e.classList.toggle("ok", ok); };
   setInterval(() => { if (!cur || document.hidden || covered()) return; here++;
-    const q = save(); if (!q) return; const suivi = isChap(cur) ? "fin" : isCours(cur) ? "cours" : null; if (!suivi || S[suivi].includes(cur.id)) return;
+    const q = save(); if (!q) return; if (q.bas) mot(); const suivi = isChap(cur) ? "fin" : isCours(cur) ? "cours" : null; if (!suivi || S[suivi].includes(cur.id)) return;
     S.temps[cur.id] = (S.temps[cur.id] || 0) + 1; if (S.temps[cur.id] % 10 === 0) write(KEY, S);
-    if (q.bas && S.temps[cur.id] >= need(cur)) { delete S.temps[cur.id]; add(suivi, cur.id); } }, 1000);
+    if (q.bas && S.temps[cur.id] >= need(cur)) { delete S.temps[cur.id]; add(suivi, cur.id); mot(); } }, 1000);
   addEventListener("pagehide", () => { save(); write(KEY, S); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { save(); write(KEY, S); } });
   const around = s => { const host = s.after ? by[s.after] : s, L = (host || s).gref.sections.flatMap(x => [x, ...all.filter(y => y.after === x.id)]); return L[L.indexOf(s) + 1]; };
   function resume() {
@@ -168,7 +173,7 @@ export function initTrophees({ SFX, DATA, index, esc, app }) {
     de() { inc("de"); }, fond(k) { if (k) add("fonds", k); },
     avant() { save(); cur = null; },
     route(h, u) {
-      const s = by[h]; cur = readable(s) ? s : null; here = 0; link.setAttribute("aria-current", String(h === "trophees"));
+      const s = by[h]; cur = readable(s) ? s : null; here = 0; link.setAttribute("aria-current", String(h === "trophees")); if (cur) mot();
       if (TABS.includes(u)) add("tabs", u);
       if (goTo) { if (cur && goTo.id === h) restore(); else goTo = null; }
       if (h === "carte" || h === "test") lacher(); else if (++sans >= (S.chat ? 9 : 5) || Math.random() < (S.chat ? .1 : .22)) { sans = 0; poserChat(); } else lacher();

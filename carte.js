@@ -333,6 +333,7 @@ export async function initCarte(root, opts = {}) {
   root.querySelector(".clistbtn").addEventListener("click", () => root.classList.toggle("list-open"));
 
   const loading = root.querySelector(".cload");
+  const retry = t => { loading.textContent = t; const b = document.createElement("button"); b.type = "button"; b.className = "cretry"; b.textContent = "Recharger la carte"; b.onclick = () => window.location.reload(); loading.appendChild(b); loading.style.zIndex = 5; if (!loading.isConnected) root.appendChild(loading); loading.hidden = false; loading.style.display = "grid"; };
   let ANORDS = {}, THREE, OrbitControls, CSS2DRenderer, CSS2DObject, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
   try {
     THREE = await import("three");
@@ -343,11 +344,13 @@ export async function initCarte(root, opts = {}) {
     ({ UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js"));
     ({ OutputPass } = await import("three/addons/postprocessing/OutputPass.js"));
     ANORDS = await import("./anords.js");
-  } catch (e) { loading.textContent = "La 3D n'a pas pu se charger : utilise la liste des lieux."; root.classList.add("no3d", "list-open"); return { dispose() {} }; }
+  } catch (e) { retry("La 3D n'a pas pu se charger. Recharge la carte, ou utilise la liste des lieux."); root.classList.add("no3d"); return { dispose() {} }; }
   const host = root.querySelector(".cv");
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
-  catch (e) { loading.textContent = "Ton appareil n'affiche pas la 3D : utilise la liste des lieux."; root.classList.add("no3d", "list-open"); return { dispose() {} }; }
+  catch (e) { retry("La 3D ne répond pas sur cet appareil. Recharge la carte, ou utilise la liste des lieux."); root.classList.add("no3d"); return { dispose() {} }; }
+  const onLost = e => { e.preventDefault(); if (root.isConnected) retry("La carte s'est arrêtée : l'appareil manquait de mémoire."); };
+  renderer.domElement.addEventListener("webglcontextlost", onLost);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   host.appendChild(renderer.domElement);
   const labels = new CSS2DRenderer(); labels.domElement.className = "clabels"; host.appendChild(labels.domElement);
@@ -1243,5 +1246,8 @@ export async function initCarte(root, opts = {}) {
     SKY.position.copy(camera.position); controls.update(); if (!covered) composer.render(); labels.render(scene, camera); };
   loading.remove(); raf = requestAnimationFrame(frame);
   return { dispose() { sfx("hush"); stopShow(); alive = false; cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointerup", onUp); el.removeEventListener("pointermove", onMove); document.body.classList.remove("carte-panel");
-    scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); renderer.dispose(); } };
+    scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); }); if (o.isInstancedMesh && o.dispose) o.dispose(); });
+    // on rend vraiment la mémoire : sinon chaque visite garde l'ancienne carte et l'appareil finit par saturer
+    try { if (scene.environment) scene.environment.dispose(); composer.passes.forEach(p => p.dispose && p.dispose()); composer.dispose(); scene.clear(); } catch (e) { console.warn(e); }
+    el.removeEventListener("webglcontextlost", onLost); renderer.dispose(); renderer.forceContextLoss(); el.width = el.height = 1; host.textContent = ""; } };
 }
